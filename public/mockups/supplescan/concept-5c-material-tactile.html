@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SuppleScan — Material Tactile</title>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Serif+Display&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+JP:wght@200;300;400;500&family=Noto+Sans+JP:wght@100;300;400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    #root { min-height: 100vh; }
+    .back-link {
+      position: fixed; top: 16px; left: 16px; z-index: 9999;
+      padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer;
+      font-size: 13px; font-weight: 500; font-family: inherit;
+      background: rgba(0,0,0,0.6); color: #fff;
+      backdrop-filter: blur(8px); text-decoration: none;
+      transition: background 0.2s;
+    }
+    .back-link:hover { background: rgba(0,0,0,0.8); }
+  </style>
+</head>
+<body>
+  <a href="/" class="back-link">&larr; Gallery</a>
+  <div id="root"></div>
+  <script type="text/babel">
+  const { useState, useEffect, useRef, useCallback, useMemo } = React;
+
+// CONCEPT 5C — "Material Tactile"
+// Physical depth. Layered surfaces. Shadow as information carrier.
+// Think: real objects on a desk, Apple's spatial computing direction,
+// things that feel like they have weight and exist in physical space.
+// - Cards actually feel stacked — subtle offset shadows, not flat
+// - Elements have a "thickness" to them, like printed cards
+// - Warm off-white with deliberate shadow work
+// - Interaction feels like moving physical objects
+// - Supplements presented as individual "cards" you could pick up
+// - The feel of premium stationery, not software
+
+const supplements = [
+  { name: "Vitamin D3", dose: "5,000 IU", brand: "Thorne Research", time: "AM", taken: true, supply: 47, category: "Fat-soluble vitamin" },
+  { name: "Omega-3 EPA/DHA", dose: "1,200 mg", brand: "Nordic Naturals", time: "AM", taken: true, supply: 12, category: "Essential fatty acid" },
+  { name: "B-Complex", dose: "1 capsule", brand: "Pure Encapsulations", time: "AM", taken: true, supply: 8, category: "Water-soluble vitamin" },
+  { name: "Zinc Picolinate", dose: "30 mg", brand: "Thorne Research", time: "AM", taken: false, supply: 52, category: "Trace mineral" },
+  { name: "Magnesium Glycinate", dose: "400 mg", brand: "NOW Foods", time: "PM", taken: false, supply: 38, category: "Essential mineral" },
+  { name: "Ashwagandha KSM-66", dose: "600 mg", brand: "Jarrow Formulas", time: "PM", taken: false, supply: 24, category: "Adaptogenic herb" },
+];
+
+const PhysicalCard = ({ children, depth = 1, active = false, onClick, style = {} }) => (
+  <div onClick={onClick} style={{
+    background: active ? "#FAFAF5" : "#FFFFFF",
+    borderRadius: 6,
+    padding: 0,
+    position: "relative",
+    cursor: onClick ? "pointer" : "default",
+    boxShadow: active
+      ? `0 1px 2px rgba(0,0,0,0.06), 0 ${depth}px ${depth * 2}px rgba(0,0,0,0.04)`
+      : `0 1px 3px rgba(0,0,0,0.08), 0 ${depth * 2}px ${depth * 6}px rgba(0,0,0,0.04), 0 ${depth * 4}px ${depth * 12}px rgba(0,0,0,0.02)`,
+    transition: "box-shadow 0.3s ease, transform 0.3s ease, background 0.3s ease",
+    transform: active ? "none" : `translateY(-${depth * 0.5}px)`,
+    ...style,
+  }}>{children}</div>
+);
+
+export default function App() {
+  const [suppList, setSuppList] = useState(supplements);
+  const [expanded, setExpanded] = useState(null);
+  const [view, setView] = useState("cards");
+
+  const toggle = (i) => setSuppList(p => p.map((s, idx) => idx === i ? {...s, taken: !s.taken} : s));
+  const taken = suppList.filter(s => s.taken).length;
+  const total = suppList.length;
+  const pct = Math.round((taken / total) * 100);
+
+  return (
+    <div style={{
+      minHeight: "100vh",
+      background: "#EFEDE8",
+      fontFamily: "'Inter', -apple-system, sans-serif",
+      color: "#1C1C1A",
+      WebkitFontSmoothing: "antialiased",
+    }}>
+      <div style={{ maxWidth: 960, margin: "0 auto", padding: "48px 40px" }}>
+
+        {/* Header — as a floating bar */}
+        <PhysicalCard depth={2} style={{ marginBottom: 28 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "18px 28px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+              <div style={{
+                width: 32, height: 32, borderRadius: 8,
+                background: "#1C1C1A",
+                display: "flex", alignItems: "center", justifyContent: "center",
+                boxShadow: "0 2px 6px rgba(0,0,0,0.15)",
+              }}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                  <path d="M12 2L2 7l10 5 10-5-10-5z" stroke="#fff" strokeWidth="1.5" strokeLinejoin="round"/>
+                  <path d="M2 17l10 5 10-5M2 12l10 5 10-5" stroke="#fff" strokeWidth="1.5" strokeLinejoin="round"/>
+                </svg>
+              </div>
+              <span style={{ fontSize: 16, fontWeight: 600, letterSpacing: -0.3 }}>SuppleScan</span>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 24 }}>
+              <div style={{ display: "flex", gap: 2, background: "#EFEDE8", borderRadius: 8, padding: 3 }}>
+                {["cards", "list", "nutrients"].map(v => (
+                  <button key={v} onClick={() => setView(v)} style={{
+                    padding: "6px 16px", borderRadius: 6, border: "none", cursor: "pointer",
+                    fontSize: 12, fontWeight: 500, textTransform: "capitalize",
+                    background: view === v ? "#fff" : "transparent",
+                    color: view === v ? "#1C1C1A" : "#999",
+                    boxShadow: view === v ? "0 1px 3px rgba(0,0,0,0.08)" : "none",
+                  }}>{v}</button>
+                ))}
+              </div>
+              <span style={{ fontSize: 13, color: "#999" }}>Mar 10, 2026</span>
+            </div>
+          </div>
+        </PhysicalCard>
+
+        {/* Progress bar — physical, thick, tactile */}
+        <PhysicalCard depth={1} active style={{ marginBottom: 28 }}>
+          <div style={{ padding: "20px 28px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 14 }}>
+              <span style={{ fontSize: 14, fontWeight: 600 }}>Today</span>
+              <span style={{ fontSize: 24, fontWeight: 700, fontFeatureSettings: "'tnum'" }}>{taken}/{total}</span>
+            </div>
+            <div style={{
+              height: 8, borderRadius: 4,
+              background: "#EFEDE8",
+              boxShadow: "inset 0 1px 2px rgba(0,0,0,0.06)",
+              overflow: "hidden",
+            }}>
+              <div style={{
+                height: "100%", borderRadius: 4,
+                width: `${pct}%`,
+                background: pct === 100 ? "#3A7D44" : "#1C1C1A",
+                boxShadow: "0 1px 2px rgba(0,0,0,0.1)",
+                transition: "width 0.5s ease",
+              }} />
+            </div>
+          </div>
+        </PhysicalCard>
+
+        {view === "cards" && (
+          <>
+            {/* Supplement Cards — physical objects */}
+            {["AM", "PM"].map(timeBlock => {
+              const items = suppList.filter(s => s.time === timeBlock);
+              return (
+                <div key={timeBlock} style={{ marginBottom: 28 }}>
+                  <div style={{ fontSize: 10, fontWeight: 600, letterSpacing: 3, textTransform: "uppercase", color: "#AAA5A0", marginBottom: 12, paddingLeft: 4 }}>
+                    {timeBlock === "AM" ? "Morning" : "Evening"}
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 14 }}>
+                    {items.map((s, i) => {
+                      const origIdx = suppList.findIndex(x => x.name === s.name);
+                      const isExpanded = expanded === origIdx;
+                      const urgent = s.supply <= 14;
+                      return (
+                        <PhysicalCard key={i} depth={s.taken ? 1 : 3} active={s.taken}
+                          onClick={() => setExpanded(isExpanded ? null : origIdx)}>
+                          <div style={{ padding: "22px 24px" }}>
+                            {/* Top: status dot + category */}
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+                              <span style={{ fontSize: 10, color: "#AAA5A0", letterSpacing: 0.5 }}>{s.category}</span>
+                              <div style={{
+                                width: 10, height: 10, borderRadius: "50%",
+                                background: s.taken ? "#3A7D44" : "#D4D0CA",
+                                boxShadow: s.taken ? "0 0 0 3px rgba(58,125,68,0.15)" : "none",
+                                transition: "all 0.3s",
+                              }} />
+                            </div>
+
+                            {/* Name + Dose */}
+                            <div style={{
+                              fontSize: 17, fontWeight: 600, letterSpacing: -0.3, marginBottom: 4,
+                              opacity: s.taken ? 0.4 : 1, transition: "opacity 0.3s",
+                            }}>{s.name}</div>
+                            <div style={{ fontSize: 13, color: "#999", marginBottom: 16 }}>{s.dose}</div>
+
+                            {/* Bottom: brand + supply */}
+                            <div style={{
+                              display: "flex", justifyContent: "space-between", alignItems: "baseline",
+                              paddingTop: 12, borderTop: "1px solid #F0EDE8",
+                            }}>
+                              <span style={{ fontSize: 11, color: "#BBB6B0" }}>{s.brand}</span>
+                              <span style={{
+                                fontSize: 11, fontWeight: 600, fontFeatureSettings: "'tnum'",
+                                color: urgent ? "#C0553A" : "#AAA5A0",
+                              }}>{s.supply}d</span>
+                            </div>
+
+                            {/* Mark as taken */}
+                            <button onClick={(e) => { e.stopPropagation(); toggle(origIdx); }} style={{
+                              width: "100%", marginTop: 14, padding: "10px",
+                              borderRadius: 6, border: "none", cursor: "pointer",
+                              fontSize: 12, fontWeight: 600,
+                              background: s.taken ? "#F0EDE8" : "#1C1C1A",
+                              color: s.taken ? "#999" : "#fff",
+                              boxShadow: s.taken ? "none" : "0 2px 6px rgba(0,0,0,0.12)",
+                              transition: "all 0.2s",
+                            }}>{s.taken ? "Undo" : "Mark taken"}</button>
+                          </div>
+
+                          {/* Expanded detail */}
+                          {isExpanded && (
+                            <div style={{
+                              padding: "16px 24px 22px", borderTop: "1px solid #F0EDE8",
+                              background: "#FAFAF5", borderRadius: "0 0 6px 6px",
+                              animation: "slideDown 0.2s ease",
+                            }}>
+                              {s.name === "Vitamin D3" && <p style={{ fontSize: 12, color: "#777", lineHeight: 1.7, margin: 0 }}>Fat-soluble vitamin activated by magnesium. Take with a meal containing dietary fat for optimal absorption. Supports immune function, bone health, and mood regulation.</p>}
+                              {s.name === "Omega-3 EPA/DHA" && <p style={{ fontSize: 12, color: "#777", lineHeight: 1.7, margin: 0 }}>Structural lipid for neural and cardiovascular tissue. EPA supports anti-inflammatory pathways. DHA is critical for brain membrane composition. Synergistic with Vitamin D.</p>}
+                              {s.name === "B-Complex" && <p style={{ fontSize: 12, color: "#777", lineHeight: 1.7, margin: 0 }}>Methylated B vitamins for energy metabolism. B6 enhances zinc cellular transport. B12 and folate support methylation cycles. Water-soluble — excess is excreted.</p>}
+                              {s.name === "Zinc Picolinate" && <p style={{ fontSize: 12, color: "#777", lineHeight: 1.7, margin: 0 }}>Trace mineral essential for over 300 enzymatic reactions. Picolinate form for bioavailability. Separate from magnesium by 4+ hours to avoid absorption competition.</p>}
+                              {s.name === "Magnesium Glycinate" && <p style={{ fontSize: 12, color: "#777", lineHeight: 1.7, margin: 0 }}>Essential mineral in chelated glycinate form — gentle on the stomach. The glycine amino acid contributes to the calming effect. Evening dosing supports sleep quality.</p>}
+                              {s.name === "Ashwagandha KSM-66" && <p style={{ fontSize: 12, color: "#777", lineHeight: 1.7, margin: 0 }}>Adaptogenic root standardized to withanolide content. Modulates cortisol response and supports stress resilience. Pairs well with magnesium for evening calm.</p>}
+                            </div>
+                          )}
+                        </PhysicalCard>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+
+            {/* Add card — looks like an empty card slot */}
+            <div style={{
+              border: "2px dashed #D4D0CA", borderRadius: 6,
+              padding: "24px", textAlign: "center", cursor: "pointer",
+              transition: "border-color 0.2s",
+            }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style={{ marginBottom: 6 }}>
+                <path d="M4 7V4h3M17 4h3v3M4 17v3h3M17 20h3v-3" stroke="#BBB6B0" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                <circle cx="12" cy="12" r="3" stroke="#BBB6B0" strokeWidth="1.5"/>
+              </svg>
+              <div style={{ fontSize: 13, fontWeight: 500, color: "#AAA5A0" }}>Scan label to add</div>
+            </div>
+          </>
+        )}
+
+        {view === "list" && (
+          <PhysicalCard depth={2} style={{ overflow: "hidden" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse" }}>
+              <thead>
+                <tr>
+                  {["", "Supplement", "Dose", "Time", "Supply", "Cost"].map((h, i) => (
+                    <th key={i} style={{
+                      padding: "12px 16px", textAlign: "left",
+                      fontSize: 10, fontWeight: 600, letterSpacing: 2, textTransform: "uppercase", color: "#AAA5A0",
+                      borderBottom: "1px solid #EFEDE8", background: "#FAFAF5",
+                    }}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {suppList.map((s, i) => (
+                  <tr key={i} onClick={() => toggle(i)} style={{
+                    cursor: "pointer", background: s.taken ? "#FAFAF5" : "#fff",
+                    borderBottom: "1px solid #F5F3EE",
+                  }}>
+                    <td style={{ padding: "14px 16px" }}>
+                      <div style={{
+                        width: 18, height: 18, borderRadius: 4,
+                        border: s.taken ? "none" : "1.5px solid #D4D0CA",
+                        background: s.taken ? "#3A7D44" : "transparent",
+                        display: "flex", alignItems: "center", justifyContent: "center",
+                        boxShadow: s.taken ? "0 1px 3px rgba(58,125,68,0.2)" : "none",
+                      }}>
+                        {s.taken && <svg width="10" height="10" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" fill="none"/></svg>}
+                      </div>
+                    </td>
+                    <td>
+                      <div style={{ fontSize: 13, fontWeight: 600, opacity: s.taken ? 0.4 : 1 }}>{s.name}</div>
+                      <div style={{ fontSize: 11, color: "#BBB6B0" }}>{s.brand}</div>
+                    </td>
+                    <td style={{ fontSize: 12, fontFeatureSettings: "'tnum'" }}>{s.dose}</td>
+                    <td style={{ fontSize: 11, fontWeight: 500 }}>{s.time}</td>
+                    <td style={{ fontSize: 12, fontFeatureSettings: "'tnum'", color: s.supply <= 14 ? "#C0553A" : "#1C1C1A", fontWeight: s.supply <= 14 ? 600 : 400 }}>{s.supply}d</td>
+                    <td style={{ fontSize: 12, fontFeatureSettings: "'tnum'" }}>${s.cost}/mo</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </PhysicalCard>
+        )}
+
+        {view === "nutrients" && (
+          <PhysicalCard depth={2} style={{ overflow: "hidden" }}>
+            <div style={{ padding: "20px 24px", borderBottom: "1px solid #EFEDE8", background: "#FAFAF5" }}>
+              <div style={{ fontSize: 15, fontWeight: 700 }}>Nutrient coverage</div>
+              <div style={{ fontSize: 12, color: "#AAA5A0", marginTop: 2 }}>Percentage of Recommended Dietary Allowance</div>
+            </div>
+            {[
+              { name: "Vitamin D", pct: 833 }, { name: "EPA + DHA", pct: 240 },
+              { name: "Magnesium", pct: 95 }, { name: "Zinc", pct: 273 },
+              { name: "B12", pct: 41667 }, { name: "B6", pct: 2941 }, { name: "Folate", pct: 200 },
+            ].map((n, i, arr) => {
+              const capped = Math.min(n.pct, 100);
+              return (
+                <div key={i} style={{
+                  display: "flex", alignItems: "center", gap: 16,
+                  padding: "14px 24px",
+                  borderBottom: i < arr.length - 1 ? "1px solid #F5F3EE" : "none",
+                }}>
+                  <div style={{ width: 90, fontSize: 13, fontWeight: 500 }}>{n.name}</div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{
+                      height: 6, borderRadius: 3, background: "#EFEDE8",
+                      boxShadow: "inset 0 1px 2px rgba(0,0,0,0.04)",
+                      overflow: "hidden", position: "relative",
+                    }}>
+                      <div style={{ position: "absolute", left: "33.3%", top: 0, bottom: 0, width: 1, background: "#D4D0CA" }} />
+                      <div style={{
+                        height: "100%", borderRadius: 3, width: `${capped}%`,
+                        background: n.pct > 300 ? "#C0553A" : "#1C1C1A",
+                        boxShadow: "0 1px 2px rgba(0,0,0,0.08)",
+                      }} />
+                    </div>
+                  </div>
+                  <div style={{ width: 60, textAlign: "right", fontSize: 12, fontWeight: 600, fontFeatureSettings: "'tnum'", color: n.pct > 300 ? "#C0553A" : "#1C1C1A" }}>
+                    {n.pct > 999 ? `${Math.round(n.pct/100)}x` : `${n.pct}%`}
+                  </div>
+                </div>
+              );
+            })}
+          </PhysicalCard>
+        )}
+
+        {/* Footer */}
+        <div style={{ marginTop: 40, fontSize: 10, color: "#C4BFB8", display: "flex", justifyContent: "space-between" }}>
+          <span>SuppleScan</span>
+          <span>Not medical advice</span>
+        </div>
+      </div>
+
+      <style>{`
+        @keyframes slideDown { from { opacity: 0; max-height: 0; } to { opacity: 1; max-height: 200px; } }
+      `}</style>
+    </div>
+  );
+}
+
+
+  ReactDOM.render(<App />, document.getElementById("root"));
+  </script>
+</body>
+</html>

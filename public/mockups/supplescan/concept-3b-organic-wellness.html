@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SuppleScan — Organic Wellness</title>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Serif+Display&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+JP:wght@200;300;400;500&family=Noto+Sans+JP:wght@100;300;400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    #root { min-height: 100vh; }
+    .back-link {
+      position: fixed; top: 16px; left: 16px; z-index: 9999;
+      padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer;
+      font-size: 13px; font-weight: 500; font-family: inherit;
+      background: rgba(0,0,0,0.6); color: #fff;
+      backdrop-filter: blur(8px); text-decoration: none;
+      transition: background 0.2s;
+    }
+    .back-link:hover { background: rgba(0,0,0,0.8); }
+  </style>
+</head>
+<body>
+  <a href="/" class="back-link">&larr; Gallery</a>
+  <div id="root"></div>
+  <script type="text/babel">
+  const { useState, useEffect, useRef, useCallback, useMemo } = React;
+
+// Concept 3B: Warm Organic Wellness
+// Design philosophy:
+// - Inspired by Aesop, Kinfolk, Le Labo — premium tactile brands
+// - Earthy, warm palette: cream, clay, sage, stone
+// - Organic shapes — rounded but not bubbly, soft but not childish
+// - Photography-forward empty states (simulated with color blocks)
+// - No emoji — only subtle SVG line icons or no icons at all
+// - Feels like opening a beautifully bound wellness journal
+// - Large serif headlines, clean sans-serif body
+// - Motion is slow and intentional
+
+const palette = {
+  bg: "#F4F0EA",
+  card: "#FEFCF8",
+  text: "#2C2C2C",
+  secondary: "#8A8173",
+  muted: "#C4BDB2",
+  accent: "#7B6F5E",
+  sage: "#8B9A7E",
+  clay: "#C4907A",
+  stone: "#A09890",
+  warm: "#D4C5B0",
+  border: "#E8E2D8",
+  highlight: "#E8DFD0",
+};
+
+const supplements = [
+  { name: "Vitamin D3", brand: "Thorne", dose: "5,000 IU", time: "morning", form: "softgel", taken: true, days: 47 },
+  { name: "Omega-3", brand: "Nordic Naturals", dose: "1,200 mg", time: "morning", form: "softgel", taken: true, days: 12 },
+  { name: "B-Complex", brand: "Pure Encapsulations", dose: "1 capsule", time: "morning", form: "capsule", taken: true, days: 8 },
+  { name: "Zinc", brand: "Thorne", dose: "30 mg", time: "morning", form: "capsule", taken: false, days: 52 },
+  { name: "Magnesium", brand: "NOW Foods", dose: "400 mg", time: "evening", form: "capsule", taken: false, days: 38 },
+  { name: "Ashwagandha", brand: "Jarrow", dose: "600 mg", time: "evening", form: "capsule", taken: false, days: 24 },
+];
+
+const wellnessLog = [
+  { date: "Today", sleep: 8, energy: 7, mood: 8 },
+  { date: "Yesterday", sleep: 7, energy: 6, mood: 7 },
+  { date: "Mar 8", sleep: 6, energy: 5, mood: 6 },
+  { date: "Mar 7", sleep: 8, energy: 8, mood: 8 },
+  { date: "Mar 6", sleep: 7, energy: 7, mood: 7 },
+  { date: "Mar 5", sleep: 7, energy: 6, mood: 7 },
+  { date: "Mar 4", sleep: 8, energy: 7, mood: 8 },
+];
+
+const DotRating = ({ value, max = 10, color = palette.sage }) => (
+  <div style={{ display: "flex", gap: 3 }}>
+    {Array.from({ length: max }).map((_, i) => (
+      <div key={i} style={{
+        width: 6, height: 6, borderRadius: "50%",
+        background: i < value ? color : palette.border,
+        transition: "background 0.3s",
+      }} />
+    ))}
+  </div>
+);
+
+export default function App() {
+  const [suppList, setSuppList] = useState(supplements);
+  const [view, setView] = useState("daily");
+  const [journalOpen, setJournalOpen] = useState(false);
+
+  const toggle = (i) => setSuppList(p => p.map((s, idx) => idx === i ? { ...s, taken: !s.taken } : s));
+  const taken = suppList.filter(s => s.taken).length;
+  const pct = Math.round((taken / suppList.length) * 100);
+
+  return (
+    <div style={{
+      minHeight: "100vh",
+      background: palette.bg,
+      fontFamily: "'Georgia', 'Palatino Linotype', serif",
+      color: palette.text,
+    }}>
+      <div style={{ maxWidth: 960, margin: "0 auto", padding: "48px 40px" }}>
+        {/* Header — Minimal, confident */}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 48 }}>
+          <div>
+            <div style={{ fontFamily: "'Inter', sans-serif", fontSize: 10, letterSpacing: 4, textTransform: "uppercase", color: palette.muted, marginBottom: 12 }}>
+              Your Supplement Protocol
+            </div>
+            <h1 style={{ margin: 0, fontSize: 36, fontWeight: 400, lineHeight: 1.2, letterSpacing: -0.5, maxWidth: 400 }}>
+              A daily practice in<br />personal wellness
+            </h1>
+          </div>
+          <div style={{ display: "flex", gap: 16, fontFamily: "'Inter', sans-serif" }}>
+            {["daily", "journal", "library"].map(v => (
+              <button key={v} onClick={() => setView(v)} style={{
+                background: "none", border: "none", cursor: "pointer",
+                fontSize: 12, letterSpacing: 0.5, textTransform: "capitalize",
+                color: view === v ? palette.text : palette.muted,
+                borderBottom: view === v ? `1px solid ${palette.text}` : "1px solid transparent",
+                paddingBottom: 4, fontWeight: 400,
+              }}>{v}</button>
+            ))}
+          </div>
+        </div>
+
+        {view === "daily" && (
+          <>
+            {/* Progress — Understated */}
+            <div style={{ display: "flex", alignItems: "center", gap: 24, marginBottom: 48, padding: "24px 0", borderTop: `1px solid ${palette.border}`, borderBottom: `1px solid ${palette.border}` }}>
+              <div style={{ fontFamily: "'Inter', sans-serif" }}>
+                <span style={{ fontSize: 32, fontWeight: 300 }}>{taken}</span>
+                <span style={{ fontSize: 14, color: palette.muted }}> / {suppList.length}</span>
+              </div>
+              <div style={{ flex: 1, height: 2, background: palette.border, borderRadius: 0, position: "relative" }}>
+                <div style={{ height: "100%", width: `${pct}%`, background: palette.sage, transition: "width 0.8s cubic-bezier(0.4, 0, 0.2, 1)" }} />
+              </div>
+              <div style={{ fontFamily: "'Inter', sans-serif", fontSize: 12, color: palette.secondary }}>
+                {pct === 100 ? "Complete" : `${pct}% today`}
+              </div>
+            </div>
+
+            {/* Supplement List — Clean, tactile */}
+            {["morning", "evening"].map(timeBlock => {
+              const items = suppList.filter(s => s.time === timeBlock);
+              return (
+                <div key={timeBlock} style={{ marginBottom: 40 }}>
+                  <div style={{ fontFamily: "'Inter', sans-serif", fontSize: 10, letterSpacing: 3, textTransform: "uppercase", color: palette.muted, marginBottom: 16 }}>
+                    {timeBlock}
+                  </div>
+                  {items.map((s, i) => {
+                    const origIdx = suppList.findIndex(x => x.name === s.name);
+                    return (
+                      <div key={i} onClick={() => toggle(origIdx)} style={{
+                        display: "flex", alignItems: "center", gap: 24, padding: "22px 28px",
+                        marginBottom: 8, cursor: "pointer",
+                        background: s.taken ? palette.highlight : palette.card,
+                        borderRadius: 3,
+                        border: `1px solid ${s.taken ? palette.warm : palette.border}`,
+                        transition: "all 0.4s cubic-bezier(0.4, 0, 0.2, 1)",
+                      }}>
+                        {/* Custom checkbox */}
+                        <div style={{
+                          width: 22, height: 22, borderRadius: 3, flexShrink: 0,
+                          border: `1.5px solid ${s.taken ? palette.sage : palette.muted}`,
+                          background: s.taken ? palette.sage : "transparent",
+                          display: "flex", alignItems: "center", justifyContent: "center",
+                          transition: "all 0.3s",
+                        }}>
+                          {s.taken && (
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
+                              <path d="M20 6L9 17l-5-5" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                            </svg>
+                          )}
+                        </div>
+
+                        {/* Supplement Info */}
+                        <div style={{ flex: 1, opacity: s.taken ? 0.5 : 1, transition: "opacity 0.3s" }}>
+                          <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginBottom: 3 }}>
+                            <span style={{ fontSize: 18, fontWeight: 400, letterSpacing: -0.2 }}>{s.name}</span>
+                          </div>
+                          <div style={{ fontFamily: "'Inter', sans-serif", fontSize: 12, color: palette.secondary }}>
+                            {s.brand} · {s.dose} · {s.form}
+                          </div>
+                        </div>
+
+                        {/* Supply */}
+                        <div style={{ fontFamily: "'Inter', sans-serif", fontSize: 11, color: s.days <= 14 ? palette.clay : palette.muted, textAlign: "right" }}>
+                          {s.days <= 14 ? `${s.days}d — reorder` : `${s.days}d supply`}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })}
+
+            {/* Bottom Cards */}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginTop: 32 }}>
+              {/* Streak */}
+              <div style={{ background: palette.card, border: `1px solid ${palette.border}`, borderRadius: 3, padding: "28px 32px" }}>
+                <div style={{ fontFamily: "'Inter', sans-serif", fontSize: 10, letterSpacing: 3, textTransform: "uppercase", color: palette.muted, marginBottom: 16 }}>Consistency</div>
+                <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 16 }}>
+                  <span style={{ fontSize: 40, fontWeight: 300 }}>14</span>
+                  <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 13, color: palette.secondary }}>consecutive days</span>
+                </div>
+                <div style={{ display: "flex", gap: 4 }}>
+                  {Array.from({ length: 14 }).map((_, i) => (
+                    <div key={i} style={{ flex: 1, height: 3, background: palette.sage, borderRadius: 0, opacity: 0.4 + (i / 14) * 0.6 }} />
+                  ))}
+                </div>
+              </div>
+
+              {/* Cost */}
+              <div style={{ background: palette.card, border: `1px solid ${palette.border}`, borderRadius: 3, padding: "28px 32px" }}>
+                <div style={{ fontFamily: "'Inter', sans-serif", fontSize: 10, letterSpacing: 3, textTransform: "uppercase", color: palette.muted, marginBottom: 16 }}>Investment</div>
+                <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 4 }}>
+                  <span style={{ fontSize: 40, fontWeight: 300 }}>$127</span>
+                  <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 13, color: palette.secondary }}>per month</span>
+                </div>
+                <div style={{ fontFamily: "'Inter', sans-serif", fontSize: 12, color: palette.muted }}>$4.23 per day · 6 supplements · 14 unique nutrients</div>
+              </div>
+            </div>
+          </>
+        )}
+
+        {view === "journal" && (
+          <>
+            <div style={{ marginBottom: 40 }}>
+              <h2 style={{ fontSize: 28, fontWeight: 400, margin: "0 0 8px", letterSpacing: -0.3 }}>Wellness Journal</h2>
+              <p style={{ fontFamily: "'Inter', sans-serif", fontSize: 13, color: palette.secondary, margin: 0 }}>
+                Track how you feel. Small observations compound into meaningful insight.
+              </p>
+            </div>
+
+            {/* Rating Legend */}
+            <div style={{ display: "flex", gap: 32, padding: "16px 0", borderTop: `1px solid ${palette.border}`, borderBottom: `1px solid ${palette.border}`, marginBottom: 24 }}>
+              {[
+                { label: "Sleep", color: palette.sage },
+                { label: "Energy", color: palette.clay },
+                { label: "Mood", color: palette.stone },
+              ].map((l, i) => (
+                <div key={i} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <div style={{ width: 8, height: 8, borderRadius: "50%", background: l.color }} />
+                  <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 11, color: palette.secondary }}>{l.label}</span>
+                </div>
+              ))}
+            </div>
+
+            {/* Journal Entries */}
+            {wellnessLog.map((entry, i) => (
+              <div key={i} style={{ padding: "24px 0", borderBottom: `1px solid ${palette.border}` }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                  <div>
+                    <div style={{ fontFamily: "'Inter', sans-serif", fontSize: 12, color: palette.muted, marginBottom: 14 }}>{entry.date}</div>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+                        <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 11, color: palette.secondary, width: 50 }}>Sleep</span>
+                        <DotRating value={entry.sleep} color={palette.sage} />
+                        <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 12, fontWeight: 500 }}>{entry.sleep}</span>
+                      </div>
+                      <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+                        <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 11, color: palette.secondary, width: 50 }}>Energy</span>
+                        <DotRating value={entry.energy} color={palette.clay} />
+                        <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 12, fontWeight: 500 }}>{entry.energy}</span>
+                      </div>
+                      <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+                        <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 11, color: palette.secondary, width: 50 }}>Mood</span>
+                        <DotRating value={entry.mood} color={palette.stone} />
+                        <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 12, fontWeight: 500 }}>{entry.mood}</span>
+                      </div>
+                    </div>
+                  </div>
+                  {/* Mini sparkline of the day */}
+                  <div style={{ display: "flex", gap: 3, alignItems: "flex-end", height: 40 }}>
+                    {[entry.sleep, entry.energy, entry.mood].map((v, j) => (
+                      <div key={j} style={{
+                        width: 8, borderRadius: 1,
+                        height: `${(v / 10) * 40}px`,
+                        background: [palette.sage, palette.clay, palette.stone][j],
+                        opacity: 0.6,
+                      }} />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ))}
+
+            {/* Add Entry */}
+            <div style={{ marginTop: 32 }}>
+              <button style={{
+                width: "100%", padding: "18px", border: `1.5px dashed ${palette.muted}`, borderRadius: 3,
+                background: "transparent", cursor: "pointer", fontFamily: "'Inter', sans-serif",
+                fontSize: 13, color: palette.secondary, letterSpacing: 0.3,
+              }}>
+                Record today's entry
+              </button>
+            </div>
+          </>
+        )}
+
+        {view === "library" && (
+          <>
+            <div style={{ marginBottom: 40 }}>
+              <h2 style={{ fontSize: 28, fontWeight: 400, margin: "0 0 8px", letterSpacing: -0.3 }}>Your Library</h2>
+              <p style={{ fontFamily: "'Inter', sans-serif", fontSize: 13, color: palette.secondary, margin: 0 }}>
+                Everything in your protocol, with context.
+              </p>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+              {suppList.map((s, i) => (
+                <div key={i} style={{
+                  background: palette.card, border: `1px solid ${palette.border}`, borderRadius: 3,
+                  padding: "28px 32px", cursor: "pointer",
+                  transition: "border-color 0.3s",
+                }}>
+                  <div style={{ fontFamily: "'Inter', sans-serif", fontSize: 10, letterSpacing: 3, textTransform: "uppercase", color: palette.muted, marginBottom: 12 }}>{s.form}</div>
+                  <h3 style={{ fontSize: 20, fontWeight: 400, margin: "0 0 6px", letterSpacing: -0.2 }}>{s.name}</h3>
+                  <div style={{ fontFamily: "'Inter', sans-serif", fontSize: 12, color: palette.secondary, marginBottom: 16 }}>{s.brand}</div>
+
+                  <div style={{ display: "flex", justifyContent: "space-between", paddingTop: 14, borderTop: `1px solid ${palette.border}`, fontFamily: "'Inter', sans-serif", fontSize: 11 }}>
+                    <span style={{ color: palette.muted }}>{s.dose}</span>
+                    <span style={{ color: palette.muted }}>{s.time}</span>
+                    <span style={{ color: s.days <= 14 ? palette.clay : palette.muted }}>{s.days}d left</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Add New */}
+            <div style={{ marginTop: 16 }}>
+              <div style={{
+                border: `1.5px dashed ${palette.muted}`, borderRadius: 3,
+                padding: "40px 32px", textAlign: "center", cursor: "pointer",
+              }}>
+                <div style={{ fontFamily: "'Inter', sans-serif", fontSize: 13, color: palette.secondary, marginBottom: 4 }}>Add to your protocol</div>
+                <div style={{ fontFamily: "'Inter', sans-serif", fontSize: 11, color: palette.muted }}>Scan a label, search by name, or enter manually</div>
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* Footer */}
+        <footer style={{ marginTop: 64, paddingTop: 20, borderTop: `1px solid ${palette.border}`, fontFamily: "'Inter', sans-serif", display: "flex", justifyContent: "space-between", fontSize: 10, color: palette.muted, letterSpacing: 0.5 }}>
+          <span>SuppleScan</span>
+          <span>This is not medical advice</span>
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+
+  ReactDOM.render(<App />, document.getElementById("root"));
+  </script>
+</body>
+</html>

@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Personal View — 3 Hierarchy Options</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --bg1: #1a1040; --bg2: #2d1b69; --card: rgba(255,255,255,0.07);
+    --gold: #ffd200; --orange: #ff8c00; --pink: #ff6b9d;
+    --cyan: #00e5ff; --green: #69f0ae; --purple: #b388ff;
+  }
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: linear-gradient(160deg, var(--bg1), var(--bg2), #1a0a3e);
+    color: #e0e0e0; min-height: 100vh; padding: 20px 14px 60px;
+  }
+
+  /* Option selector */
+  .option-nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(26,16,64,0.95); backdrop-filter: blur(12px);
+    padding: 12px 0; margin-bottom: 16px; text-align: center;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .option-nav h2 {
+    font-family: 'Fredoka One', cursive; font-size: 1rem;
+    color: #9988cc; margin-bottom: 8px;
+  }
+  .option-btns { display: flex; justify-content: center; gap: 8px; }
+  .opt-btn {
+    padding: 8px 16px; border-radius: 10px; border: 1.5px solid rgba(255,255,255,0.1);
+    background: rgba(255,255,255,0.04); font-family: 'Fredoka One', cursive;
+    font-size: 0.7rem; color: #665599; cursor: pointer; transition: all 0.3s;
+  }
+  .opt-btn.active { border-color: var(--gold); color: var(--gold); background: rgba(255,210,0,0.08); }
+
+  .container { max-width: 520px; margin: 0 auto; }
+  .option-panel { display: none; animation: fadeUp 0.35s ease-out; }
+  .option-panel.active { display: block; }
+  @keyframes fadeUp { 0% { opacity:0; transform:translateY(10px); } 100% { opacity:1; transform:translateY(0); } }
+
+  /* Philosophy tag */
+  .philosophy {
+    text-align: center; font-size: 0.6rem; color: #8877aa; padding: 8px 14px;
+    background: rgba(255,255,255,0.02); border-radius: 10px; margin-bottom: 14px;
+    border: 1px dashed rgba(255,255,255,0.06); font-weight: 600;
+  }
+  .philosophy strong { color: var(--gold); }
+  .philosophy em { color: var(--cyan); font-style: normal; }
+
+  /* Toggle bar (inactive, just for context) */
+  .view-toggle-preview {
+    display: flex; background: rgba(255,255,255,0.06);
+    border-radius: 14px; padding: 4px; margin-bottom: 14px;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .vtp-btn {
+    flex: 1; padding: 8px 12px; border-radius: 11px; border: none;
+    font-family: 'Fredoka One', cursive; font-size: 0.7rem;
+    background: transparent; color: #665599; text-align: center;
+  }
+  .vtp-btn.active {
+    background: linear-gradient(135deg, rgba(255,210,0,0.15), rgba(255,140,0,0.08));
+    color: var(--gold); box-shadow: 0 2px 12px rgba(255,210,0,0.1);
+  }
+
+  /* ===== SHAFT SVG ===== */
+  .shaft-hero {
+    text-align: center; margin-bottom: 14px; position: relative;
+  }
+  .shaft-hero svg { width: 100%; max-width: 320px; height: auto; }
+  .shaft-compact {
+    text-align: center; margin-bottom: 10px;
+  }
+  .shaft-compact svg { width: 100%; max-width: 240px; height: auto; }
+  .shaft-inline {
+    display: flex; align-items: center; gap: 14px; margin-bottom: 14px;
+    background: var(--card); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 18px; padding: 12px 16px;
+  }
+  .shaft-inline svg { width: 160px; flex-shrink: 0; }
+  .shaft-inline-info { flex: 1; }
+
+  /* Streak label overlay */
+  .shaft-label {
+    text-align: center; margin-top: -8px; margin-bottom: 10px;
+  }
+  .shaft-label .sl-days {
+    font-family: 'Fredoka One', cursive; font-size: 1.8rem;
+    background: linear-gradient(180deg, #fff, var(--gold));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; line-height: 1;
+  }
+  .shaft-label .sl-sub {
+    font-size: 0.5rem; color: rgba(255,255,255,0.5); font-weight: 700;
+    text-transform: uppercase; letter-spacing: 2px;
+  }
+
+  /* ===== FOUNDATION ===== */
+  .foundation-hero {
+    background: linear-gradient(135deg, rgba(255,210,0,0.08), rgba(255,140,0,0.03));
+    border: 1.5px solid rgba(255,210,0,0.15); border-radius: 20px;
+    padding: 20px 16px; text-align: center; margin-bottom: 14px; position: relative;
+  }
+  .fh-icon { font-size: 2rem; margin-bottom: 4px; }
+  .fh-level { font-family: 'Fredoka One', cursive; font-size: 1.1rem; color: var(--gold); }
+  .fh-title { font-size: 0.65rem; color: #bbaadd; font-weight: 700; margin-bottom: 6px; }
+  .fh-bar { height: 8px; background: rgba(255,255,255,0.08); border-radius: 4px; overflow: hidden; margin: 6px 0; }
+  .fh-bar-fill { height: 100%; background: linear-gradient(90deg, var(--gold), var(--orange)); border-radius: 4px; }
+  .fh-xp { font-size: 0.55rem; color: #8877aa; }
+  .fh-msg { font-size: 0.7rem; color: #bbaadd; margin-top: 6px; font-weight: 600; }
+
+  .foundation-strip {
+    display: flex; align-items: center; gap: 10px; padding: 10px 14px;
+    background: linear-gradient(135deg, rgba(255,210,0,0.05), rgba(255,140,0,0.02));
+    border: 1px solid rgba(255,210,0,0.1); border-radius: 14px; margin-bottom: 12px;
+  }
+  .fs-icon { font-size: 1.4rem; }
+  .fs-info { flex: 1; }
+  .fs-level { font-family: 'Fredoka One', cursive; font-size: 0.75rem; color: var(--gold); }
+  .fs-bar { height: 5px; background: rgba(255,255,255,0.08); border-radius: 3px; margin-top: 4px; overflow: hidden; }
+  .fs-bar-fill { height: 100%; background: linear-gradient(90deg, var(--gold), var(--orange)); border-radius: 3px; }
+  .fs-xp { font-size: 0.5rem; color: #8877aa; margin-top: 2px; }
+
+  /* ===== HERO STREAK CARD ===== */
+  .hero-card {
+    background: var(--card); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 20px; padding: 20px 16px; text-align: center;
+    margin-bottom: 14px; position: relative; overflow: hidden;
+  }
+  .hero-card::before {
+    content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+    background: radial-gradient(circle at 40% 30%, rgba(255,210,0,0.05), transparent 60%);
+    pointer-events: none;
+  }
+  .hero-name { font-family: 'Fredoka One', cursive; font-size: 0.8rem; color: #bbb; }
+  .hero-streak {
+    font-family: 'Fredoka One', cursive; font-size: 2.8rem;
+    background: linear-gradient(180deg, #fff, var(--gold));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; line-height: 1;
+  }
+  .hero-label { font-size: 0.55rem; color: rgba(255,255,255,0.5); font-weight: 700; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 8px; }
+  .hero-meta { display: flex; justify-content: center; gap: 16px; font-size: 0.65rem; color: #8877aa; }
+  .hero-meta strong { color: var(--gold); }
+  .progress-track { height: 7px; background: rgba(255,255,255,0.06); border-radius: 4px; margin: 10px 0 8px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--gold), var(--green)); border-radius: 4px; }
+  .motivation { font-size: 0.75rem; color: #bbaadd; font-weight: 600; }
+
+  /* Streak card small variant */
+  .streak-compact {
+    background: var(--card); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px; padding: 14px; display: flex; align-items: center;
+    gap: 14px; margin-bottom: 12px;
+  }
+  .sc-days {
+    font-family: 'Fredoka One', cursive; font-size: 2rem;
+    background: linear-gradient(180deg, #fff, var(--gold));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; line-height: 1;
+  }
+  .sc-label { font-size: 0.45rem; color: rgba(255,255,255,0.5); font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; }
+  .sc-info { flex: 1; }
+  .sc-meta { font-size: 0.6rem; color: #8877aa; margin-bottom: 4px; }
+  .sc-meta strong { color: var(--gold); }
+  .sc-bar { height: 5px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden; }
+  .sc-bar-fill { height: 100%; background: linear-gradient(90deg, var(--gold), var(--green)); border-radius: 3px; }
+  .sc-msg { font-size: 0.6rem; color: #bbaadd; font-weight: 600; margin-top: 4px; }
+
+  /* ===== DUAL ROW ===== */
+  .dual-row { display: flex; gap: 10px; margin-bottom: 12px; }
+  .dual-card {
+    flex: 1; background: var(--card); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px; padding: 12px; position: relative; overflow: hidden;
+  }
+  .dc-title { font-size: 0.55rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .trend-bars { display: flex; align-items: flex-end; gap: 3px; height: 28px; margin-bottom: 4px; }
+  .trend-bar { flex: 1; border-radius: 2px 2px 0 0; min-height: 3px; }
+  .trend-bar.past { background: linear-gradient(180deg, var(--gold), var(--orange)); opacity: 0.65; }
+  .trend-bar.now { background: linear-gradient(180deg, var(--green), var(--cyan)); box-shadow: 0 0 6px rgba(105,240,174,0.25); }
+  .trend-nums { font-size: 0.5rem; color: #8877aa; }
+  .trend-arrow { display: inline-block; font-size: 0.55rem; font-weight: 700; color: var(--green); background: rgba(105,240,174,0.1); padding: 2px 7px; border-radius: 6px; margin-top: 4px; }
+  .cs-moods { display: flex; gap: 6px; justify-content: center; }
+  .mood-sm {
+    width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,0.05);
+    border: 1.5px solid rgba(255,255,255,0.1); display: flex; align-items: center;
+    justify-content: center; font-size: 0.85rem; cursor: pointer;
+  }
+  .mood-sm.sel { border-color: var(--gold); background: rgba(255,210,0,0.1); }
+  .log-btn {
+    display: inline-block; padding: 4px 14px; border-radius: 8px;
+    font-family: 'Fredoka One', cursive; font-size: 0.6rem;
+    background: linear-gradient(135deg, var(--gold), var(--orange)); color: #1a1040;
+  }
+
+  /* Today actions */
+  .today-actions {
+    background: linear-gradient(135deg, rgba(0,229,255,0.04), rgba(105,240,174,0.02));
+    border: 1px solid rgba(0,229,255,0.08); border-radius: 16px;
+    padding: 12px 14px; margin-bottom: 12px;
+  }
+  .today-title { font-family: 'Fredoka One', cursive; font-size: 0.7rem; color: var(--cyan); margin-bottom: 8px; }
+  .today-item {
+    display: flex; align-items: center; gap: 8px; padding: 6px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.03); font-size: 0.7rem; color: #bbb;
+  }
+  .today-item:last-child { border-bottom: none; }
+  .today-item .ti-icon { font-size: 0.85rem; }
+  .today-item .ti-action { font-weight: 800; color: var(--gold); font-size: 0.55rem; margin-left: auto; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 4px; margin-bottom: 12px; }
+  .tab-m {
+    flex: 1; text-align: center; padding: 8px 4px;
+    background: rgba(255,255,255,0.04); border: 1.5px solid transparent;
+    border-radius: 10px; font-weight: 800; font-size: 0.6rem; color: #554488;
+    text-transform: uppercase; letter-spacing: 0.3px;
+  }
+  .tab-m.active { border-color: var(--gold); color: var(--gold); }
+
+  /* Squad teaser */
+  .squad-teaser {
+    display: flex; gap: 8px; margin-bottom: 14px; padding: 10px;
+    background: rgba(255,255,255,0.03); border-radius: 14px;
+    border: 1px solid rgba(255,255,255,0.05);
+  }
+  .sq-teaser-card { flex: 1; text-align: center; padding: 8px 6px; background: rgba(255,255,255,0.03); border-radius: 10px; }
+  .sq-teaser-card .stc-name { font-family: 'Fredoka One', cursive; font-size: 0.6rem; color: #999; }
+  .sq-teaser-card .stc-days { font-family: 'Fredoka One', cursive; font-size: 1rem; color: #bbb; }
+  .sq-teaser-card .stc-label { font-size: 0.45rem; color: #665599; }
+  .sq-teaser-more { display: flex; align-items: center; justify-content: center; font-size: 0.55rem; color: var(--cyan); font-weight: 700; cursor: pointer; padding: 0 8px; }
+
+  /* Checkin strip */
+  .checkin-strip {
+    background: linear-gradient(135deg, rgba(255,210,0,0.05), rgba(255,140,0,0.02));
+    border: 1px solid rgba(255,210,0,0.1); border-radius: 14px;
+    padding: 10px 14px; margin-bottom: 12px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .cs-q { font-family: 'Fredoka One', cursive; font-size: 0.7rem; color: #ddd; flex-shrink: 0; }
+</style>
+</head>
+<body>
+
+<div class="option-nav">
+  <h2>Personal View — Pick Your Hierarchy</h2>
+  <div class="option-btns">
+    <button class="opt-btn active" onclick="showOption('A')">A: Streak Hero</button>
+    <button class="opt-btn" onclick="showOption('B')">B: Foundation Hero</button>
+    <button class="opt-btn" onclick="showOption('C')">C: Balanced</button>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- ============================================================ -->
+  <!-- OPTION A: STREAK HERO — The shaft + number is the centerpiece -->
+  <!-- ============================================================ -->
+  <div class="option-panel active" id="optionA">
+
+    <div class="philosophy">
+      <strong>A: "Your streak is your power."</strong><br>
+      The shaft filling up IS the experience. The number + visual hit you first. Foundation supports underneath.
+    </div>
+
+    <div class="view-toggle-preview">
+      <div class="vtp-btn active">👤 My Journey</div>
+      <div class="vtp-btn">👥 Squad</div>
+    </div>
+
+    <!-- Foundation as subtle strip up top -->
+    <div class="foundation-strip">
+      <div class="fs-icon">⚔️</div>
+      <div class="fs-info">
+        <div class="fs-level">Lv.5 Forged</div>
+        <div class="fs-bar"><div class="fs-bar-fill" style="width:62%"></div></div>
+        <div class="fs-xp">231 / 350 XP</div>
+      </div>
+    </div>
+
+    <!-- THE SHAFT — Big, centered, hero -->
+    <div class="shaft-hero" id="shaftHeroA"></div>
+
+    <!-- Streak number directly under shaft -->
+    <div class="shaft-label">
+      <div class="sl-days">14</div>
+      <div class="sl-sub">days strong</div>
+    </div>
+
+    <!-- Meta info -->
+    <div style="text-align:center;margin-bottom:14px;">
+      <span style="font-size:0.65rem;color:#8877aa;">Best: <strong style="color:var(--gold);">27d</strong></span>
+      <span style="margin:0 10px;color:#333;">|</span>
+      <span style="font-size:0.65rem;color:#8877aa;">Goal: <strong style="color:var(--gold);">90d</strong></span>
+    </div>
+
+    <div style="max-width:85%;margin:0 auto 14px;">
+      <div class="progress-track"><div class="progress-fill" style="width:16%"></div></div>
+      <div style="text-align:center;font-size:0.75rem;color:#bbaadd;font-weight:600;">💪 Energy is building — keep going king.</div>
+    </div>
+
+    <!-- Trend + Checkin -->
+    <div class="dual-row">
+      <div class="dual-card">
+        <div class="dc-title" style="color:var(--green);">📈 Your Trend</div>
+        <div class="trend-bars">
+          <div class="trend-bar past" style="height:30%"></div>
+          <div class="trend-bar past" style="height:67%"></div>
+          <div class="trend-bar past" style="height:100%"></div>
+          <div class="trend-bar now" style="height:52%"></div>
+        </div>
+        <div class="trend-nums">8d → 18d → 27d</div>
+        <div class="trend-arrow">↗ Growing</div>
+      </div>
+      <div class="dual-card">
+        <div class="dc-title" style="color:var(--gold);">📋 Check In</div>
+        <div class="cs-moods" style="margin-top:4px;">
+          <div class="mood-sm">😤</div>
+          <div class="mood-sm">😐</div>
+          <div class="mood-sm sel">😊</div>
+          <div class="mood-sm">🔥</div>
+          <div class="mood-sm">⚡</div>
+        </div>
+        <div style="text-align:center;margin-top:6px;"><span class="log-btn">Log</span></div>
+      </div>
+    </div>
+
+    <!-- Today -->
+    <div class="today-actions">
+      <div class="today-title">⚡ Today</div>
+      <div class="today-item"><span class="ti-icon">🥶</span> Cold Shower <span class="ti-action">Do It →</span></div>
+      <div class="today-item"><span class="ti-icon">🧘</span> Morning Stretch <span class="ti-action">Do It →</span></div>
+      <div class="today-item"><span class="ti-icon">📚</span> Read 30 Minutes <span class="ti-action">Do It →</span></div>
+    </div>
+
+    <div class="tabs">
+      <div class="tab-m active">🏆 Badges</div>
+      <div class="tab-m">🔥 Challenges</div>
+      <div class="tab-m">📈 Growth</div>
+      <div class="tab-m">🗓️ Heat Map</div>
+    </div>
+
+    <div class="squad-teaser">
+      <div class="sq-teaser-card"><div class="stc-name">Marcus</div><div class="stc-days">8</div><div class="stc-label">days</div></div>
+      <div class="sq-teaser-more">See Squad →</div>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- OPTION B: FOUNDATION HERO — Growth identity first -->
+  <!-- ============================================================ -->
+  <div class="option-panel" id="optionB">
+
+    <div class="philosophy">
+      <strong>B: "You never go back to zero."</strong><br>
+      Your Foundation Level leads — it's your identity. The shaft shows your current energy building inside that context.
+    </div>
+
+    <div class="view-toggle-preview">
+      <div class="vtp-btn active">👤 My Journey</div>
+      <div class="vtp-btn">👥 Squad</div>
+    </div>
+
+    <!-- FOUNDATION — Big hero card -->
+    <div class="foundation-hero">
+      <div class="fh-icon">⚔️</div>
+      <div class="fh-level">Level 5 — Forged</div>
+      <div class="fh-title">Your growth is permanent. Streaks come and go, but you keep leveling up.</div>
+      <div class="fh-bar"><div class="fh-bar-fill" style="width:62%"></div></div>
+      <div class="fh-xp">231 / 350 XP to Level 6 (Disciplined)</div>
+      <div class="fh-msg">🛡️ 4 streaks completed · 12 challenges conquered · 8 check-ins</div>
+    </div>
+
+    <!-- Shaft + Streak side by side -->
+    <div class="shaft-inline" id="shaftInlineB">
+      <div id="shaftSvgB"></div>
+      <div class="shaft-inline-info">
+        <div style="font-family:'Fredoka One',cursive;font-size:0.7rem;color:#bbb;">Current Streak</div>
+        <div style="font-family:'Fredoka One',cursive;font-size:2.2rem;background:linear-gradient(180deg,#fff,var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1;">14</div>
+        <div style="font-size:0.45rem;color:rgba(255,255,255,0.5);font-weight:700;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:6px;">days strong</div>
+        <div style="font-size:0.6rem;color:#8877aa;">Best: <strong style="color:var(--gold);">27d</strong> · Goal: <strong style="color:var(--gold);">90d</strong></div>
+        <div class="sc-bar" style="margin-top:6px;"><div class="sc-bar-fill" style="width:16%"></div></div>
+        <div style="font-size:0.6rem;color:#bbaadd;font-weight:600;margin-top:4px;">💪 Energy rising.</div>
+      </div>
+    </div>
+
+    <!-- Trend — now more prominent since growth is the story -->
+    <div style="background:var(--card);border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:14px;margin-bottom:12px;">
+      <div class="dc-title" style="color:var(--green);margin-bottom:8px;">📈 Your Streak Growth</div>
+      <div style="display:flex;gap:8px;align-items:flex-end;height:50px;margin-bottom:6px;">
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;">
+          <div style="font-size:0.5rem;color:#8877aa;margin-bottom:2px;">Attempt 1</div>
+          <div style="width:100%;height:15px;background:linear-gradient(180deg,var(--gold),var(--orange));border-radius:3px 3px 0 0;opacity:0.6;"></div>
+          <div style="font-size:0.55rem;color:#bbb;font-weight:700;margin-top:2px;">8d</div>
+        </div>
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;">
+          <div style="font-size:0.5rem;color:#8877aa;margin-bottom:2px;">Attempt 2</div>
+          <div style="width:100%;height:33px;background:linear-gradient(180deg,var(--gold),var(--orange));border-radius:3px 3px 0 0;opacity:0.7;"></div>
+          <div style="font-size:0.55rem;color:#bbb;font-weight:700;margin-top:2px;">18d</div>
+        </div>
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;">
+          <div style="font-size:0.5rem;color:#8877aa;margin-bottom:2px;">Attempt 3</div>
+          <div style="width:100%;height:50px;background:linear-gradient(180deg,var(--gold),var(--orange));border-radius:3px 3px 0 0;opacity:0.8;"></div>
+          <div style="font-size:0.55rem;color:#bbb;font-weight:700;margin-top:2px;">27d ⭐</div>
+        </div>
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;">
+          <div style="font-size:0.5rem;color:var(--green);margin-bottom:2px;">Now</div>
+          <div style="width:100%;height:26px;background:linear-gradient(180deg,var(--green),var(--cyan));border-radius:3px 3px 0 0;box-shadow:0 0 8px rgba(105,240,174,0.3);"></div>
+          <div style="font-size:0.55rem;color:var(--green);font-weight:700;margin-top:2px;">14d</div>
+        </div>
+      </div>
+      <div class="trend-arrow">↗ Avg streak: 17d · Getting stronger each time</div>
+    </div>
+
+    <!-- Checkin strip -->
+    <div class="checkin-strip">
+      <div class="cs-q">How you feeling?</div>
+      <div class="cs-moods">
+        <div class="mood-sm">😤</div>
+        <div class="mood-sm">😐</div>
+        <div class="mood-sm sel">😊</div>
+        <div class="mood-sm">🔥</div>
+        <div class="mood-sm">⚡</div>
+      </div>
+    </div>
+
+    <!-- Today -->
+    <div class="today-actions">
+      <div class="today-title">⚡ Today</div>
+      <div class="today-item"><span class="ti-icon">🥶</span> Cold Shower <span class="ti-action">Do It →</span></div>
+      <div class="today-item"><span class="ti-icon">🧘</span> Morning Stretch <span class="ti-action">Do It →</span></div>
+      <div class="today-item"><span class="ti-icon">📚</span> Read 30 Minutes <span class="ti-action">Do It →</span></div>
+    </div>
+
+    <div class="tabs">
+      <div class="tab-m active">🏆 Badges</div>
+      <div class="tab-m">🔥 Challenges</div>
+      <div class="tab-m">🗓️ Heat Map</div>
+    </div>
+
+    <div class="squad-teaser">
+      <div class="sq-teaser-card"><div class="stc-name">Marcus</div><div class="stc-days">8</div><div class="stc-label">days</div></div>
+      <div class="sq-teaser-more">See Squad →</div>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- OPTION C: BALANCED — Clean layers, shaft integrated -->
+  <!-- ============================================================ -->
+  <div class="option-panel" id="optionC">
+
+    <div class="philosophy">
+      <strong>C: "Everything at a glance."</strong><br>
+      Clean layers: identity → energy → progress → actions. Nothing dominates — it all works together.
+    </div>
+
+    <div class="view-toggle-preview">
+      <div class="vtp-btn active">👤 My Journey</div>
+      <div class="vtp-btn">👥 Squad</div>
+    </div>
+
+    <!-- Foundation + streak merged header -->
+    <div style="background:var(--card);border:1px solid rgba(255,255,255,0.1);border-radius:20px;padding:16px;margin-bottom:14px;position:relative;overflow:hidden;">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+        <div style="font-size:1.6rem;">⚔️</div>
+        <div style="flex:1;">
+          <div style="font-family:'Fredoka One',cursive;font-size:0.75rem;color:var(--gold);">Lv.5 Forged</div>
+          <div class="fs-bar"><div class="fs-bar-fill" style="width:62%"></div></div>
+          <div style="font-size:0.45rem;color:#8877aa;margin-top:2px;">231 / 350 XP</div>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-family:'Fredoka One',cursive;font-size:1.6rem;background:linear-gradient(180deg,#fff,var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1;">14</div>
+          <div style="font-size:0.4rem;color:rgba(255,255,255,0.5);font-weight:700;text-transform:uppercase;letter-spacing:1px;">days</div>
+        </div>
+      </div>
+      <!-- Shaft smaller, integrated -->
+      <div class="shaft-compact" id="shaftCompactC"></div>
+      <div class="progress-track" style="margin:4px 0 6px;"><div class="progress-fill" style="width:16%"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:0.55rem;color:#8877aa;">
+        <span>Best: <strong style="color:var(--gold);">27d</strong></span>
+        <span style="color:#bbaadd;font-weight:600;">💪 Energy building</span>
+        <span>Goal: <strong style="color:var(--gold);">90d</strong></span>
+      </div>
+    </div>
+
+    <!-- Trend + Checkin -->
+    <div class="dual-row">
+      <div class="dual-card">
+        <div class="dc-title" style="color:var(--green);">📈 Your Trend</div>
+        <div class="trend-bars">
+          <div class="trend-bar past" style="height:30%"></div>
+          <div class="trend-bar past" style="height:67%"></div>
+          <div class="trend-bar past" style="height:100%"></div>
+          <div class="trend-bar now" style="height:52%"></div>
+        </div>
+        <div class="trend-nums">8d → 18d → 27d</div>
+        <div class="trend-arrow">↗ Growing</div>
+      </div>
+      <div class="dual-card">
+        <div class="dc-title" style="color:var(--gold);">📋 Check In</div>
+        <div class="cs-moods" style="margin-top:4px;">
+          <div class="mood-sm">😤</div>
+          <div class="mood-sm">😐</div>
+          <div class="mood-sm sel">😊</div>
+          <div class="mood-sm">🔥</div>
+          <div class="mood-sm">⚡</div>
+        </div>
+        <div style="text-align:center;margin-top:6px;"><span class="log-btn">Log</span></div>
+      </div>
+    </div>
+
+    <!-- Today -->
+    <div class="today-actions">
+      <div class="today-title">⚡ Today</div>
+      <div class="today-item"><span class="ti-icon">🥶</span> Cold Shower <span class="ti-action">Do It →</span></div>
+      <div class="today-item"><span class="ti-icon">🧘</span> Morning Stretch <span class="ti-action">Do It →</span></div>
+      <div class="today-item"><span class="ti-icon">📚</span> Read 30 Minutes <span class="ti-action">Do It →</span></div>
+    </div>
+
+    <div class="tabs">
+      <div class="tab-m active">🏆 Badges</div>
+      <div class="tab-m">🔥 Challenges</div>
+      <div class="tab-m">📈 Growth</div>
+      <div class="tab-m">🗓️ Heat Map</div>
+    </div>
+
+    <div class="squad-teaser">
+      <div class="sq-teaser-card"><div class="stc-name">Marcus</div><div class="stc-days">8</div><div class="stc-label">days</div></div>
+      <div class="sq-teaser-more">See Squad →</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// Shaft SVG generator
+function makeShaftSVG(fillPct) {
+  const fillWidth = (fillPct / 100) * 420;
+  return `<svg viewBox="0 0 420 180">
+    <defs>
+      <linearGradient id="skinG" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#f0c8a0"/>
+        <stop offset="100%" stop-color="#d49870"/>
+      </linearGradient>
+      <linearGradient id="headG" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#e0a080"/>
+        <stop offset="100%" stop-color="#c07058"/>
+      </linearGradient>
+      <linearGradient id="fillG" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#ff6b00"/>
+        <stop offset="50%" stop-color="#ffd200"/>
+        <stop offset="100%" stop-color="#69f0ae"/>
+      </linearGradient>
+      <clipPath id="sClip">
+        <path d="M 55,35 C 48,35 45,40 45,48 L 45,92 C 45,100 48,105 55,105 L 320,105 C 340,105 360,112 375,118 C 395,126 415,110 415,70 C 415,30 395,14 375,22 C 360,28 340,35 320,35 Z"/>
+      </clipPath>
+      <clipPath id="bClip">
+        <circle cx="72" cy="140" r="30"/>
+      </clipPath>
+    </defs>
+    <!-- BG shaft -->
+    <path d="M 55,35 C 48,35 45,40 45,48 L 45,92 C 45,100 48,105 55,105 L 320,105 C 340,105 360,112 375,118 C 395,126 415,110 415,70 C 415,30 395,14 375,22 C 360,28 340,35 320,35 Z" fill="url(#skinG)" opacity="0.6"/>
+    <!-- BG ball -->
+    <circle cx="72" cy="140" r="30" fill="url(#skinG)" opacity="0.6"/>
+    <!-- Skin fold -->
+    <path d="M 55,105 Q 58,115 60,125" stroke="rgba(220,170,130,0.15)" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <!-- Fill shaft -->
+    <g clip-path="url(#sClip)">
+      <rect x="0" y="0" width="${fillWidth}" height="200" fill="url(#fillG)" opacity="0.8"/>
+    </g>
+    <!-- Fill ball -->
+    <g clip-path="url(#bClip)">
+      <rect x="0" y="0" width="${Math.min(fillWidth, 110)}" height="200" fill="url(#fillG)" opacity="0.8"/>
+    </g>
+    <!-- Outlines -->
+    <path d="M 55,35 C 48,35 45,40 45,48 L 45,92 C 45,100 48,105 55,105 L 320,105 C 340,105 360,112 375,118 C 395,126 415,110 415,70 C 415,30 395,14 375,22 C 360,28 340,35 320,35 Z" fill="none" stroke="rgba(255,200,150,0.22)" stroke-width="2"/>
+    <circle cx="72" cy="140" r="30" fill="none" stroke="rgba(255,200,150,0.2)" stroke-width="2"/>
+    <!-- Veins -->
+    <path d="M 100,50 Q 160,40 220,55 Q 280,66 320,52" stroke="rgba(160,100,70,0.22)" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M 110,92 Q 170,102 240,88 Q 295,78 320,95" stroke="rgba(160,100,70,0.18)" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M 150,70 Q 210,62 270,74 Q 300,78 315,70" stroke="rgba(160,100,70,0.14)" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+    <!-- Ridge -->
+    <path d="M 328,32 Q 325,70 328,108" stroke="rgba(160,100,70,0.3)" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <!-- Slit -->
+    <path d="M 412,62 Q 418,70 412,78" stroke="rgba(150,80,55,0.4)" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  </svg>`;
+}
+
+// 14 days out of 90 goal = ~16% fill
+const fillPct = 16;
+
+// Inject shafts
+document.getElementById('shaftHeroA').innerHTML = makeShaftSVG(fillPct);
+document.getElementById('shaftSvgB').innerHTML = makeShaftSVG(fillPct);
+document.getElementById('shaftCompactC').innerHTML = makeShaftSVG(fillPct);
+
+// Option switching
+function showOption(opt) {
+  document.querySelectorAll('.option-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('option' + opt).classList.add('active');
+  event.target.classList.add('active');
+}
+</script>
+
+</body>
+</html>

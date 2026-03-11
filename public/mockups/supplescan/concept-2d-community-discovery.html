@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SuppleScan — Community & Discovery</title>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Serif+Display&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+JP:wght@200;300;400;500&family=Noto+Sans+JP:wght@100;300;400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    #root { min-height: 100vh; }
+    .back-link {
+      position: fixed; top: 16px; left: 16px; z-index: 9999;
+      padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer;
+      font-size: 13px; font-weight: 500; font-family: inherit;
+      background: rgba(0,0,0,0.6); color: #fff;
+      backdrop-filter: blur(8px); text-decoration: none;
+      transition: background 0.2s;
+    }
+    .back-link:hover { background: rgba(0,0,0,0.8); }
+  </style>
+</head>
+<body>
+  <a href="/" class="back-link">&larr; Gallery</a>
+  <div id="root"></div>
+  <script type="text/babel">
+  const { useState, useEffect, useRef, useCallback, useMemo } = React;
+
+// Concept 2D: Community Stacks, Sharing & Discovery
+// The social layer — learn from others, share your stack, discover new supplements:
+// - Featured community stacks by health goal
+// - "People like you" recommendations
+// - Stack sharing cards
+// - Supplement discovery with ratings and reviews
+// - Expert-curated starter stacks
+
+const featuredStacks = [
+  {
+    id: 1, creator: "Dr. Rhonda Patrick", avatar: "👩‍⚕️", verified: true,
+    title: "Longevity Essentials", desc: "A research-backed stack focused on healthy aging and cellular health.",
+    supps: ["Vitamin D3", "Omega-3", "NMN", "Sulforaphane", "Magnesium"],
+    saves: 12400, goal: "Longevity", color: "#6366F1",
+  },
+  {
+    id: 2, creator: "Sarah M.", avatar: "👩", verified: false,
+    title: "New Mom Energy Stack", desc: "What helped me through postpartum brain fog and exhaustion.",
+    supps: ["B-Complex", "Iron", "Vitamin D3", "Omega-3", "Probiotics"],
+    saves: 3200, goal: "Energy", color: "#FF9500",
+  },
+  {
+    id: 3, creator: "Coach Tim", avatar: "🧑‍🦱", verified: true,
+    title: "Marathon Training Recovery", desc: "My go-to supplements during 16-week marathon training blocks.",
+    supps: ["Creatine", "Magnesium", "Tart Cherry", "Omega-3", "Electrolytes", "Vitamin D3"],
+    saves: 5800, goal: "Athletic", color: "#EF4444",
+  },
+];
+
+const starterStacks = [
+  { title: "Sleep Support", icon: "🌙", color: "#6366F1", supps: 4, monthCost: 45, desc: "Improve sleep quality naturally" },
+  { title: "Immune Shield", icon: "🛡️", color: "#34C759", supps: 5, monthCost: 52, desc: "Year-round immune resilience" },
+  { title: "Brain Power", icon: "🧠", color: "#007AFF", supps: 4, monthCost: 68, desc: "Focus, memory, and clarity" },
+  { title: "Stress Relief", icon: "🧘", color: "#AF52DE", supps: 3, monthCost: 38, desc: "Calm mind, balanced mood" },
+  { title: "Joint & Mobility", icon: "🦴", color: "#FF9500", supps: 4, monthCost: 55, desc: "Keep moving pain-free" },
+  { title: "Gut Health", icon: "🦠", color: "#10B981", supps: 3, monthCost: 62, desc: "Digestive health foundation" },
+];
+
+const trending = [
+  { name: "NMN (Nicotinamide Mononucleotide)", rating: 4.6, reviews: 2840, category: "Anti-Aging", trending: "+42%", icon: "🧬" },
+  { name: "Tongkat Ali", rating: 4.3, reviews: 1560, category: "Hormone Support", trending: "+38%", icon: "🌿" },
+  { name: "Creatine Monohydrate", rating: 4.8, reviews: 8200, category: "Performance", trending: "+25%", icon: "💪" },
+  { name: "Apigenin", rating: 4.4, reviews: 980, category: "Sleep", trending: "+31%", icon: "🌙" },
+];
+
+const Card = ({ children, style = {} }) => (
+  <div style={{ background: "#fff", borderRadius: 22, padding: 24, boxShadow: "0 1px 8px rgba(0,0,0,0.04), 0 0 1px rgba(0,0,0,0.08)", ...style }}>{children}</div>
+);
+
+const Stars = ({ rating }) => {
+  return (
+    <span style={{ fontSize: 12, letterSpacing: 1 }}>
+      {Array.from({ length: 5 }).map((_, i) => (
+        <span key={i} style={{ color: i < Math.round(rating) ? "#FFB800" : "#e0e0e0" }}>★</span>
+      ))}
+    </span>
+  );
+};
+
+export default function App() {
+  const [activeTab, setActiveTab] = useState("discover");
+  const [savedStacks, setSavedStacks] = useState(new Set());
+
+  const toggleSave = (id) => {
+    setSavedStacks(prev => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  };
+
+  return (
+    <div style={{
+      minHeight: "100vh",
+      background: "linear-gradient(180deg, #FBF8F4 0%, #FAFAF8 100%)",
+      fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
+      color: "#1a1a1a",
+      maxWidth: 1200,
+      margin: "0 auto",
+      padding: "28px 24px",
+    }}>
+      {/* Header */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 28 }}>
+        <div>
+          <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700 }}>Discover & Learn</h1>
+          <p style={{ margin: "4px 0 0", fontSize: 14, color: "#999" }}>Community stacks, trending supplements, and curated starting points</p>
+        </div>
+        <div style={{ display: "flex", gap: 4, background: "#fff", borderRadius: 14, padding: 4, boxShadow: "0 1px 4px rgba(0,0,0,0.06)" }}>
+          {["discover", "community", "trending"].map(tab => (
+            <button key={tab} onClick={() => setActiveTab(tab)} style={{
+              padding: "8px 18px", borderRadius: 10, border: "none", cursor: "pointer", fontSize: 13, fontWeight: 600, textTransform: "capitalize",
+              background: activeTab === tab ? "#1a1a1a" : "transparent",
+              color: activeTab === tab ? "#fff" : "#999",
+            }}>{tab}</button>
+          ))}
+        </div>
+      </div>
+
+      {activeTab === "discover" && (
+        <>
+          {/* Starter Stacks */}
+          <div style={{ marginBottom: 28 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+              <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700 }}>Starter Stacks</h2>
+              <span style={{ fontSize: 13, color: "#999" }}>Curated by health professionals</span>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 14 }}>
+              {starterStacks.map((stack, i) => (
+                <Card key={i} style={{ padding: 20, cursor: "pointer", transition: "transform 0.2s, box-shadow 0.2s" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
+                    <div style={{ width: 48, height: 48, borderRadius: 14, background: `${stack.color}10`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>{stack.icon}</div>
+                    <div>
+                      <div style={{ fontSize: 15, fontWeight: 700 }}>{stack.title}</div>
+                      <div style={{ fontSize: 12, color: "#999" }}>{stack.desc}</div>
+                    </div>
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "space-between", paddingTop: 12, borderTop: "1px solid #f5f5f2" }}>
+                    <span style={{ fontSize: 12, color: "#999" }}>{stack.supps} supplements</span>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: stack.color }}>~${stack.monthCost}/mo</span>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          </div>
+
+          {/* Share Your Stack CTA */}
+          <Card style={{ marginBottom: 28, background: "linear-gradient(135deg, #1a1a1a, #2a2a35)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "space-between", padding: 28 }}>
+            <div>
+              <h3 style={{ margin: 0, fontSize: 20, fontWeight: 700 }}>Share Your Stack</h3>
+              <p style={{ margin: "6px 0 0", fontSize: 14, color: "rgba(255,255,255,0.5)", maxWidth: 400 }}>Help others by sharing what works for you. Your stack could inspire someone's wellness journey.</p>
+            </div>
+            <button style={{ padding: "12px 28px", borderRadius: 14, border: "none", background: "#fff", color: "#1a1a1a", fontSize: 14, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}>Share My Stack →</button>
+          </Card>
+
+          {/* Personalized Recommendations */}
+          <Card>
+            <h2 style={{ margin: "0 0 6px", fontSize: 20, fontWeight: 700 }}>Recommended For You</h2>
+            <p style={{ margin: "0 0 20px", fontSize: 13, color: "#999" }}>Based on your goals and current stack</p>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 14 }}>
+              {[
+                { name: "Collagen Peptides", reason: "Supports your Joint Health goal — works well with your Omega-3", confidence: 92, icon: "🦴", color: "#FF9500" },
+                { name: "Vitamin C", reason: "Boosts your Immune Support goal — enhances zinc absorption", confidence: 88, icon: "🍊", color: "#34C759" },
+                { name: "L-Theanine", reason: "Complements your Sleep + Stress goals — pairs well with magnesium", confidence: 85, icon: "🍵", color: "#6366F1" },
+                { name: "CoQ10", reason: "Supports your Energy goal — especially good for heart health", confidence: 81, icon: "❤️", color: "#EF4444" },
+              ].map((rec, i) => (
+                <div key={i} style={{
+                  display: "flex", alignItems: "flex-start", gap: 14, padding: "16px 18px", borderRadius: 18,
+                  background: "#fafaf8", border: "1.5px solid #f0efe9",
+                }}>
+                  <div style={{ width: 44, height: 44, borderRadius: 12, background: `${rec.color}10`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, flexShrink: 0 }}>{rec.icon}</div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+                      <span style={{ fontSize: 14, fontWeight: 700 }}>{rec.name}</span>
+                      <span style={{ fontSize: 11, fontWeight: 700, color: rec.color, padding: "2px 8px", borderRadius: 10, background: `${rec.color}10` }}>{rec.confidence}% match</span>
+                    </div>
+                    <p style={{ margin: 0, fontSize: 12, color: "#888", lineHeight: 1.5 }}>{rec.reason}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Card>
+        </>
+      )}
+
+      {activeTab === "community" && (
+        <>
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            {featuredStacks.map(stack => (
+              <Card key={stack.id} style={{ padding: 0, overflow: "hidden" }}>
+                <div style={{ display: "flex" }}>
+                  {/* Stack Info */}
+                  <div style={{ flex: 1, padding: 24 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
+                      <div style={{ width: 42, height: 42, borderRadius: 12, background: "#f5f5f2", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20 }}>{stack.avatar}</div>
+                      <div>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                          <span style={{ fontSize: 14, fontWeight: 700 }}>{stack.creator}</span>
+                          {stack.verified && <span style={{ fontSize: 10, padding: "1px 6px", borderRadius: 6, background: "#007AFF15", color: "#007AFF", fontWeight: 600 }}>Verified</span>}
+                        </div>
+                        <span style={{ fontSize: 12, color: "#999" }}>{stack.saves.toLocaleString()} saves</span>
+                      </div>
+                    </div>
+
+                    <h3 style={{ margin: "0 0 6px", fontSize: 20, fontWeight: 700 }}>{stack.title}</h3>
+                    <p style={{ margin: "0 0 16px", fontSize: 14, color: "#666", lineHeight: 1.5 }}>{stack.desc}</p>
+
+                    {/* Supplement Pills */}
+                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 16 }}>
+                      {stack.supps.map((s, j) => (
+                        <span key={j} style={{ fontSize: 12, padding: "5px 12px", borderRadius: 20, background: "#fafaf8", border: "1px solid #f0efe9", fontWeight: 500, color: "#555" }}>{s}</span>
+                      ))}
+                    </div>
+
+                    <div style={{ display: "flex", gap: 10 }}>
+                      <button style={{ padding: "10px 22px", borderRadius: 12, border: "none", background: "#1a1a1a", color: "#fff", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>View Full Stack</button>
+                      <button onClick={() => toggleSave(stack.id)} style={{
+                        padding: "10px 22px", borderRadius: 12, border: "1.5px solid #eee", background: savedStacks.has(stack.id) ? "#FFF5F5" : "#fff",
+                        color: savedStacks.has(stack.id) ? "#EF4444" : "#999", fontSize: 13, fontWeight: 600, cursor: "pointer",
+                      }}>{savedStacks.has(stack.id) ? "♥ Saved" : "♡ Save"}</button>
+                    </div>
+                  </div>
+
+                  {/* Visual Side */}
+                  <div style={{
+                    width: 200, background: `linear-gradient(135deg, ${stack.color}08, ${stack.color}04)`,
+                    display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8,
+                    borderLeft: "1px solid #f5f5f2",
+                  }}>
+                    <span style={{ fontSize: 10, color: stack.color, fontWeight: 700, letterSpacing: 1.5, textTransform: "uppercase" }}>{stack.goal}</span>
+                    <div style={{ fontSize: 40, fontWeight: 800, color: stack.color }}>{stack.supps.length}</div>
+                    <span style={{ fontSize: 12, color: "#999" }}>supplements</span>
+                  </div>
+                </div>
+              </Card>
+            ))}
+          </div>
+
+          {/* Filter Chips */}
+          <div style={{ display: "flex", gap: 8, marginTop: 20, justifyContent: "center" }}>
+            {["All", "Longevity", "Energy", "Sleep", "Athletic", "Immune"].map((f, i) => (
+              <button key={i} style={{
+                padding: "8px 18px", borderRadius: 20, border: "1.5px solid #eee",
+                background: i === 0 ? "#1a1a1a" : "#fff", color: i === 0 ? "#fff" : "#999",
+                fontSize: 12, fontWeight: 600, cursor: "pointer",
+              }}>{f}</button>
+            ))}
+          </div>
+        </>
+      )}
+
+      {activeTab === "trending" && (
+        <>
+          <Card style={{ marginBottom: 20 }}>
+            <h2 style={{ margin: "0 0 6px", fontSize: 20, fontWeight: 700 }}>Trending Supplements</h2>
+            <p style={{ margin: "0 0 20px", fontSize: 13, color: "#999" }}>Most searched and added this month</p>
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {trending.map((t, i) => (
+                <div key={i} style={{
+                  display: "flex", alignItems: "center", gap: 16, padding: "16px 18px", borderRadius: 18,
+                  background: "#fafaf8", border: "1.5px solid #f0efe9",
+                }}>
+                  <div style={{ fontSize: 13, fontWeight: 800, color: "#ccc", width: 24, textAlign: "center" }}>#{i + 1}</div>
+                  <span style={{ fontSize: 24 }}>{t.icon}</span>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>{t.name}</div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <Stars rating={t.rating} />
+                      <span style={{ fontSize: 12, color: "#999" }}>{t.rating} ({t.reviews.toLocaleString()} reviews)</span>
+                    </div>
+                  </div>
+                  <div style={{ textAlign: "right" }}>
+                    <span style={{ fontSize: 12, padding: "3px 10px", borderRadius: 10, background: "#34C75912", color: "#34C759", fontWeight: 700 }}>{t.trending}</span>
+                    <div style={{ fontSize: 11, color: "#999", marginTop: 4 }}>{t.category}</div>
+                  </div>
+                  <button style={{ padding: "8px 16px", borderRadius: 10, border: "1.5px solid #eee", background: "#fff", fontSize: 12, fontWeight: 600, cursor: "pointer", color: "#007AFF" }}>Learn More</button>
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          {/* Category Explore Grid */}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12 }}>
+            {[
+              { cat: "Vitamins", icon: "💊", count: 248, color: "#FF9500" },
+              { cat: "Minerals", icon: "⚡", count: 89, color: "#8B5CF6" },
+              { cat: "Adaptogens", icon: "🌿", count: 67, color: "#34C759" },
+              { cat: "Amino Acids", icon: "🧬", count: 54, color: "#007AFF" },
+              { cat: "Probiotics", icon: "🦠", count: 42, color: "#10B981" },
+              { cat: "Performance", icon: "💪", count: 78, color: "#EF4444" },
+              { cat: "Anti-Aging", icon: "✨", count: 36, color: "#6366F1" },
+              { cat: "Herbal", icon: "🍃", count: 112, color: "#059669" },
+            ].map((c, i) => (
+              <Card key={i} style={{ padding: 18, cursor: "pointer", textAlign: "center" }}>
+                <div style={{ fontSize: 32, marginBottom: 8 }}>{c.icon}</div>
+                <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 2 }}>{c.cat}</div>
+                <div style={{ fontSize: 12, color: "#999" }}>{c.count} supplements</div>
+              </Card>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+
+  ReactDOM.render(<App />, document.getElementById("root"));
+  </script>
+</body>
+</html>

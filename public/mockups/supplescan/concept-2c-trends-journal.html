@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SuppleScan — Trends & Journal</title>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Serif+Display&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+JP:wght@200;300;400;500&family=Noto+Sans+JP:wght@100;300;400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    #root { min-height: 100vh; }
+    .back-link {
+      position: fixed; top: 16px; left: 16px; z-index: 9999;
+      padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer;
+      font-size: 13px; font-weight: 500; font-family: inherit;
+      background: rgba(0,0,0,0.6); color: #fff;
+      backdrop-filter: blur(8px); text-decoration: none;
+      transition: background 0.2s;
+    }
+    .back-link:hover { background: rgba(0,0,0,0.8); }
+  </style>
+</head>
+<body>
+  <a href="/" class="back-link">&larr; Gallery</a>
+  <div id="root"></div>
+  <script type="text/babel">
+  const { useState, useEffect, useRef, useCallback, useMemo } = React;
+
+// Concept 2C: Long-Term Trends + Wellness Journal
+// The "big picture" view of your supplement journey:
+// - Monthly / quarterly trend charts
+// - Correlation insights (sleep improved since adding magnesium)
+// - Personal wellness journal with mood/energy/sleep ratings
+// - Cost analysis over time
+// - Refill forecasting
+
+const months = ["Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
+
+const trendData = {
+  adherence: [72, 81, 68, 89, 93, 88],
+  sleep: [5.2, 5.8, 5.5, 6.8, 7.2, 7.5],
+  energy: [4.8, 5.1, 4.9, 6.2, 6.8, 7.0],
+  mood: [5.5, 5.7, 5.3, 6.5, 7.0, 7.2],
+  cost: [142, 138, 155, 131, 127, 127],
+};
+
+const journalEntries = [
+  { date: "Mar 10", mood: 8, energy: 7, sleep: 8, note: "Feeling great today. Noticed less afternoon crash since adding B-Complex two weeks ago.", tags: ["energy", "positive"] },
+  { date: "Mar 8", mood: 6, energy: 5, sleep: 6, note: "Rough night — forgot evening supplements yesterday. Definitely notice the difference.", tags: ["sleep", "missed dose"] },
+  { date: "Mar 5", mood: 7, energy: 7, sleep: 7, note: "Consistent week so far. Joint stiffness seems better with the omega-3.", tags: ["joints", "positive"] },
+  { date: "Mar 1", mood: 7, energy: 8, sleep: 8, note: "Starting the month strong. Added creatine to the stack today.", tags: ["new supplement", "energy"] },
+  { date: "Feb 26", mood: 6, energy: 6, sleep: 7, note: "Mid-week slump. Maybe try taking ashwagandha earlier?", tags: ["timing", "experiment"] },
+];
+
+const correlations = [
+  { insight: "Sleep quality improved 38% since adding magnesium glycinate in January", icon: "🌙", trend: "up", metric: "+38%", color: "#6366F1" },
+  { insight: "Energy ratings correlate strongly with B-Complex adherence (r=0.84)", icon: "⚡", trend: "up", metric: "r=0.84", color: "#FF9500" },
+  { insight: "Monthly supplement cost has decreased 11% through brand optimization", icon: "💰", trend: "down", metric: "-11%", color: "#34C759" },
+  { insight: "Mood scores trend upward when streak exceeds 7 consecutive days", icon: "😊", trend: "up", metric: "+22%", color: "#007AFF" },
+];
+
+const refills = [
+  { name: "Vitamin D3", icon: "☀️", daysLeft: 45, color: "#FF9500" },
+  { name: "Omega-3", icon: "🐟", daysLeft: 12, color: "#EF4444" },
+  { name: "Magnesium", icon: "⚡", daysLeft: 38, color: "#8B5CF6" },
+  { name: "Zinc", icon: "🛡️", daysLeft: 52, color: "#34C759" },
+  { name: "B-Complex", icon: "🔋", daysLeft: 8, color: "#EF4444" },
+  { name: "Ashwagandha", icon: "🌿", daysLeft: 24, color: "#FF9500" },
+];
+
+const Card = ({ children, style = {} }) => (
+  <div style={{ background: "#fff", borderRadius: 22, padding: 24, boxShadow: "0 1px 8px rgba(0,0,0,0.04), 0 0 1px rgba(0,0,0,0.08)", ...style }}>{children}</div>
+);
+
+const MoodEmoji = ({ value }) => {
+  const emojis = ["😫", "😟", "😐", "🙂", "😊", "😃", "🤩"];
+  const idx = Math.max(0, Math.min(6, Math.round((value / 10) * 6)));
+  return <span style={{ fontSize: 20 }}>{emojis[idx]}</span>;
+};
+
+export default function App() {
+  const [activeMetric, setActiveMetric] = useState("sleep");
+  const [journalView, setJournalView] = useState("entries");
+
+  const data = trendData[activeMetric];
+  const maxVal = Math.max(...data);
+  const metricColors = { adherence: "#007AFF", sleep: "#6366F1", energy: "#FF9500", mood: "#34C759", cost: "#EF4444" };
+
+  return (
+    <div style={{
+      minHeight: "100vh",
+      background: "linear-gradient(180deg, #FBF8F4 0%, #FAFAF8 100%)",
+      fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
+      color: "#1a1a1a",
+      maxWidth: 1200,
+      margin: "0 auto",
+      padding: "28px 24px",
+    }}>
+      {/* Header */}
+      <div style={{ marginBottom: 28 }}>
+        <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700 }}>Your Wellness Journey</h1>
+        <p style={{ margin: "4px 0 0", fontSize: 14, color: "#999" }}>6-month trends and personal insights</p>
+      </div>
+
+      {/* AI Correlation Insights */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12, marginBottom: 24 }}>
+        {correlations.map((c, i) => (
+          <Card key={i} style={{ padding: 18 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 10 }}>
+              <span style={{ fontSize: 24 }}>{c.icon}</span>
+              <span style={{ fontSize: 13, fontWeight: 800, color: c.color, padding: "2px 10px", borderRadius: 20, background: `${c.color}10` }}>{c.metric}</span>
+            </div>
+            <p style={{ margin: 0, fontSize: 12, color: "#666", lineHeight: 1.5 }}>{c.insight}</p>
+          </Card>
+        ))}
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "3fr 2fr", gap: 20 }}>
+        {/* Trend Chart */}
+        <Card>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
+            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>Trends Over Time</h2>
+            <div style={{ display: "flex", gap: 4 }}>
+              {Object.keys(trendData).map(m => (
+                <button key={m} onClick={() => setActiveMetric(m)} style={{
+                  padding: "6px 14px", borderRadius: 10, border: "none", cursor: "pointer",
+                  fontSize: 12, fontWeight: 600, textTransform: "capitalize",
+                  background: activeMetric === m ? metricColors[m] + "15" : "transparent",
+                  color: activeMetric === m ? metricColors[m] : "#ccc",
+                  transition: "all 0.2s",
+                }}>{m}</button>
+              ))}
+            </div>
+          </div>
+
+          {/* Chart Area */}
+          <div style={{ position: "relative", height: 200, marginBottom: 8 }}>
+            {/* Grid Lines */}
+            {[0, 25, 50, 75, 100].map(pct => (
+              <div key={pct} style={{ position: "absolute", bottom: `${pct}%`, left: 0, right: 0, height: 1, background: "#f5f5f2" }} />
+            ))}
+
+            {/* Area Chart */}
+            <svg width="100%" height="100%" viewBox="0 0 500 200" preserveAspectRatio="none" style={{ position: "absolute", top: 0, left: 0 }}>
+              <defs>
+                <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={metricColors[activeMetric]} stopOpacity="0.15" />
+                  <stop offset="100%" stopColor={metricColors[activeMetric]} stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              {/* Area */}
+              <path d={
+                `M 0 ${200 - (data[0] / maxVal) * 180} ` +
+                data.map((v, i) => `L ${(i / (data.length - 1)) * 500} ${200 - (v / maxVal) * 180}`).join(" ") +
+                ` L 500 200 L 0 200 Z`
+              } fill="url(#areaGrad)" />
+              {/* Line */}
+              <path d={data.map((v, i) => `${i === 0 ? "M" : "L"} ${(i / (data.length - 1)) * 500} ${200 - (v / maxVal) * 180}`).join(" ")}
+                fill="none" stroke={metricColors[activeMetric]} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+              {/* Dots */}
+              {data.map((v, i) => (
+                <circle key={i} cx={(i / (data.length - 1)) * 500} cy={200 - (v / maxVal) * 180} r="5"
+                  fill="#fff" stroke={metricColors[activeMetric]} strokeWidth="2.5" />
+              ))}
+            </svg>
+          </div>
+
+          {/* Labels */}
+          <div style={{ display: "flex", justifyContent: "space-between" }}>
+            {months.map((m, i) => (
+              <div key={i} style={{ textAlign: "center" }}>
+                <div style={{ fontSize: 12, color: "#bbb" }}>{m}</div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: metricColors[activeMetric], marginTop: 2 }}>
+                  {activeMetric === "cost" ? `$${data[i]}` : activeMetric === "adherence" ? `${data[i]}%` : data[i].toFixed(1)}
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+
+        {/* Refill Forecast */}
+        <Card>
+          <h2 style={{ margin: "0 0 18px", fontSize: 18, fontWeight: 700 }}>Refill Forecast</h2>
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            {refills.sort((a, b) => a.daysLeft - b.daysLeft).map((r, i) => {
+              const urgent = r.daysLeft <= 14;
+              const barPct = Math.min((r.daysLeft / 60) * 100, 100);
+              return (
+                <div key={i} style={{
+                  display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", borderRadius: 14,
+                  background: urgent ? "#FFF5F5" : "#fafaf8",
+                  border: urgent ? "1.5px solid #FEE2E2" : "1.5px solid #f0efe9",
+                }}>
+                  <span style={{ fontSize: 20 }}>{r.icon}</span>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
+                      <span style={{ fontSize: 13, fontWeight: 600 }}>{r.name}</span>
+                      <span style={{ fontSize: 12, fontWeight: 700, color: urgent ? "#EF4444" : "#999" }}>
+                        {r.daysLeft}d left
+                      </span>
+                    </div>
+                    <div style={{ height: 5, borderRadius: 3, background: "#f0efe9", overflow: "hidden" }}>
+                      <div style={{ height: "100%", borderRadius: 3, width: `${barPct}%`, background: urgent ? "#EF4444" : r.color, transition: "width 0.5s" }} />
+                    </div>
+                  </div>
+                  {urgent && (
+                    <button style={{ padding: "6px 12px", borderRadius: 8, border: "none", background: "#EF4444", color: "#fff", fontSize: 11, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}>
+                      Reorder
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      </div>
+
+      {/* Wellness Journal */}
+      <Card style={{ marginTop: 20 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+          <div>
+            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>Wellness Journal</h2>
+            <p style={{ margin: "2px 0 0", fontSize: 13, color: "#999" }}>Track how you feel alongside your supplements</p>
+          </div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button onClick={() => setJournalView("entries")} style={{
+              padding: "7px 16px", borderRadius: 10, border: "none", cursor: "pointer", fontSize: 12, fontWeight: 600,
+              background: journalView === "entries" ? "#1a1a1a" : "#f5f5f2", color: journalView === "entries" ? "#fff" : "#999",
+            }}>Entries</button>
+            <button onClick={() => setJournalView("ratings")} style={{
+              padding: "7px 16px", borderRadius: 10, border: "none", cursor: "pointer", fontSize: 12, fontWeight: 600,
+              background: journalView === "ratings" ? "#1a1a1a" : "#f5f5f2", color: journalView === "ratings" ? "#fff" : "#999",
+            }}>Ratings</button>
+            <button style={{ padding: "7px 16px", borderRadius: 10, border: "none", background: "#007AFF", color: "#fff", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>+ New Entry</button>
+          </div>
+        </div>
+
+        {journalView === "entries" && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            {journalEntries.map((e, i) => (
+              <div key={i} style={{ display: "flex", gap: 16, padding: "18px 20px", borderRadius: 18, background: "#fafaf8", border: "1.5px solid #f0efe9" }}>
+                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, minWidth: 50 }}>
+                  <MoodEmoji value={e.mood} />
+                  <div style={{ fontSize: 11, color: "#999", fontWeight: 600 }}>{e.date}</div>
+                </div>
+                <div style={{ flex: 1 }}>
+                  <p style={{ margin: "0 0 10px", fontSize: 14, color: "#444", lineHeight: 1.6 }}>{e.note}</p>
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                    {/* Mini ratings */}
+                    <span style={{ fontSize: 11, color: "#999" }}>😴 {e.sleep}/10</span>
+                    <span style={{ fontSize: 11, color: "#ddd" }}>·</span>
+                    <span style={{ fontSize: 11, color: "#999" }}>⚡ {e.energy}/10</span>
+                    <span style={{ fontSize: 11, color: "#ddd" }}>·</span>
+                    <span style={{ fontSize: 11, color: "#999" }}>😊 {e.mood}/10</span>
+                    <span style={{ width: 8 }} />
+                    {e.tags.map((t, j) => (
+                      <span key={j} style={{ fontSize: 10, padding: "2px 8px", borderRadius: 8, background: "#f0efe9", color: "#888", fontWeight: 500 }}>#{t}</span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {journalView === "ratings" && (
+          <div>
+            {/* Rating Sparklines */}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16 }}>
+              {[
+                { label: "Sleep", emoji: "😴", data: [6, 7, 7, 8, 6, 7, 8, 8, 7, 8], color: "#6366F1", avg: 7.2 },
+                { label: "Energy", emoji: "⚡", data: [5, 6, 7, 7, 5, 7, 7, 8, 6, 7], color: "#FF9500", avg: 6.5 },
+                { label: "Mood", emoji: "😊", data: [6, 7, 7, 7, 6, 7, 8, 8, 7, 8], color: "#34C759", avg: 7.1 },
+              ].map((metric, mi) => (
+                <div key={mi} style={{ background: "#fafaf8", borderRadius: 18, padding: 20 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <span style={{ fontSize: 20 }}>{metric.emoji}</span>
+                      <span style={{ fontSize: 14, fontWeight: 700 }}>{metric.label}</span>
+                    </div>
+                    <span style={{ fontSize: 20, fontWeight: 800, color: metric.color }}>{metric.avg}</span>
+                  </div>
+                  {/* Mini sparkline */}
+                  <svg width="100%" height="40" viewBox="0 0 200 40" preserveAspectRatio="none">
+                    <path d={metric.data.map((v, i) =>
+                      `${i === 0 ? "M" : "L"} ${(i / (metric.data.length - 1)) * 200} ${40 - (v / 10) * 36}`
+                    ).join(" ")} fill="none" stroke={metric.color} strokeWidth="2.5" strokeLinecap="round" />
+                  </svg>
+                  <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6 }}>
+                    <span style={{ fontSize: 10, color: "#ccc" }}>10 days ago</span>
+                    <span style={{ fontSize: 10, color: "#ccc" }}>Today</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+
+  ReactDOM.render(<App />, document.getElementById("root"));
+  </script>
+</body>
+</html>

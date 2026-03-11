@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SuppleScan — Conversational (2028)</title>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Serif+Display&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+JP:wght@200;300;400;500&family=Noto+Sans+JP:wght@100;300;400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    #root { min-height: 100vh; }
+    .back-link {
+      position: fixed; top: 16px; left: 16px; z-index: 9999;
+      padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer;
+      font-size: 13px; font-weight: 500; font-family: inherit;
+      background: rgba(0,0,0,0.6); color: #fff;
+      backdrop-filter: blur(8px); text-decoration: none;
+      transition: background 0.2s;
+    }
+    .back-link:hover { background: rgba(0,0,0,0.8); }
+  </style>
+</head>
+<body>
+  <a href="/" class="back-link">&larr; Gallery</a>
+  <div id="root"></div>
+  <script type="text/babel">
+  const { useState, useEffect, useRef, useCallback, useMemo } = React;
+
+// CONCEPT 4B — "Dissolved Interface" (2028 Vision)
+//
+// Design thesis:
+// The UI you don't see is the best UI. By 2028, dashboards feel like
+// reading a manual for something you already know. The app becomes a
+// conversation — not a chatbot, but a considered, editorial voice that
+// speaks to you once a day and otherwise stays silent.
+//
+// Key departures from 2027:
+// - No persistent dashboard at all — the "app" is a daily briefing
+// - Information arrives in a written narrative, not data widgets
+// - Interactions are inline — you confirm supplements within the prose
+// - The interface is one continuous vertical scroll, like a letter
+// - Photography and illustration replace icons entirely
+// - Data is embedded in language, not extracted from it
+// - The aesthetic is closer to an email from a trusted advisor
+//   than a software product
+
+const morningItems = [
+  { name: "Vitamin D3", dose: "5,000 IU", taken: true },
+  { name: "Omega-3 EPA/DHA", dose: "1,200 mg", taken: true },
+  { name: "B-Complex", dose: "1 capsule", taken: true },
+  { name: "Zinc Picolinate", dose: "30 mg", taken: false },
+];
+
+const eveningItems = [
+  { name: "Magnesium Glycinate", dose: "400 mg", taken: false },
+  { name: "Ashwagandha KSM-66", dose: "600 mg", taken: false },
+];
+
+export default function App() {
+  const [morning, setMorning] = useState(morningItems);
+  const [evening, setEvening] = useState(eveningItems);
+  const [showHistory, setShowHistory] = useState(false);
+
+  const toggleM = (i) => setMorning(p => p.map((s, idx) => idx === i ? { ...s, taken: !s.taken } : s));
+  const toggleE = (i) => setEvening(p => p.map((s, idx) => idx === i ? { ...s, taken: !s.taken } : s));
+
+  const allTaken = [...morning, ...evening].every(s => s.taken);
+  const mTaken = morning.filter(s => s.taken).length;
+  const eTaken = evening.filter(s => s.taken).length;
+
+  return (
+    <div style={{
+      minHeight: "100vh",
+      background: "#FAFAF7",
+      fontFamily: "'Georgia', 'Palatino Linotype', 'Book Antiqua', serif",
+      color: "#2C2A28",
+    }}>
+      <div style={{ maxWidth: 620, margin: "0 auto", padding: "64px 24px 80px" }}>
+
+        {/* Date — like a letter heading */}
+        <div style={{
+          fontFamily: "'Inter', sans-serif",
+          fontSize: 11, letterSpacing: 3, textTransform: "uppercase",
+          color: "#B0ACA5", marginBottom: 48,
+          borderBottom: "1px solid rgba(0,0,0,0.06)", paddingBottom: 16,
+        }}>
+          Tuesday, March 10, 2026
+        </div>
+
+        {/* The Briefing — written, not displayed */}
+        <div style={{ marginBottom: 48 }}>
+          <p style={{ fontSize: 22, lineHeight: 1.7, fontWeight: 400, margin: "0 0 24px", letterSpacing: -0.2 }}>
+            Good morning. You're on day fifteen of an unbroken streak, which means this is becoming less of a task and more of a rhythm.
+          </p>
+
+          <p style={{ fontSize: 17, lineHeight: 1.8, color: "#5A5650", margin: "0 0 24px" }}>
+            Your sleep has averaged 7.6 over the past week — noticeably better than the 5.8 you logged before adding magnesium glycinate. That's not proof of causation, but it's a pattern worth watching.
+          </p>
+
+          <p style={{ fontSize: 17, lineHeight: 1.8, color: "#5A5650", margin: "0 0 24px" }}>
+            Two things need your attention: your B-Complex runs out in eight days, and your Omega-3 in twelve. Both are worth reordering this week.
+          </p>
+        </div>
+
+        {/* Morning Protocol — inline, not a widget */}
+        <div style={{ marginBottom: 48 }}>
+          <div style={{
+            fontFamily: "'Inter', sans-serif",
+            fontSize: 10, letterSpacing: 4, textTransform: "uppercase",
+            color: "#B0ACA5", marginBottom: 20,
+          }}>Morning · {mTaken}/{morning.length}</div>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
+            {morning.map((s, i) => (
+              <div key={i} onClick={() => toggleM(i)} style={{
+                display: "flex", alignItems: "center", gap: 20,
+                padding: "18px 0",
+                borderTop: i === 0 ? "1px solid rgba(0,0,0,0.06)" : "none",
+                borderBottom: "1px solid rgba(0,0,0,0.04)",
+                cursor: "pointer",
+                transition: "opacity 0.4s",
+              }}>
+                {/* Circle — not a checkbox, a mark */}
+                <div style={{
+                  width: 20, height: 20, borderRadius: "50%", flexShrink: 0,
+                  border: s.taken ? "none" : "1.5px solid #C0BAB0",
+                  background: s.taken ? "#2C2A28" : "transparent",
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  transition: "all 0.3s",
+                }}>
+                  {s.taken && (
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none">
+                      <path d="M20 6L9 17l-5-5" stroke="#FAFAF7" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                    </svg>
+                  )}
+                </div>
+
+                <div style={{ flex: 1, opacity: s.taken ? 0.35 : 1, transition: "opacity 0.4s" }}>
+                  <span style={{ fontSize: 17, fontWeight: 400, letterSpacing: -0.2 }}>{s.name}</span>
+                  <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 12, color: "#B0ACA5", marginLeft: 10 }}>{s.dose}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Interstitial prose */}
+        <div style={{ marginBottom: 48 }}>
+          <p style={{ fontSize: 17, lineHeight: 1.8, color: "#5A5650", margin: 0 }}>
+            Your evening protocol is in{" "}
+            <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 13, padding: "2px 8px", background: "rgba(0,0,0,0.03)", borderRadius: 3 }}>12 hours</span>.
+            Magnesium and ashwagandha work well together before sleep — the magnesium through mineral pathways, the ashwagandha through cortisol modulation. Different mechanisms, complementary effects.
+          </p>
+        </div>
+
+        {/* Evening Protocol */}
+        <div style={{ marginBottom: 48 }}>
+          <div style={{
+            fontFamily: "'Inter', sans-serif",
+            fontSize: 10, letterSpacing: 4, textTransform: "uppercase",
+            color: "#B0ACA5", marginBottom: 20,
+          }}>Evening · {eTaken}/{evening.length}</div>
+
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            {evening.map((s, i) => (
+              <div key={i} onClick={() => toggleE(i)} style={{
+                display: "flex", alignItems: "center", gap: 20,
+                padding: "18px 0",
+                borderTop: i === 0 ? "1px solid rgba(0,0,0,0.06)" : "none",
+                borderBottom: "1px solid rgba(0,0,0,0.04)",
+                cursor: "pointer",
+              }}>
+                <div style={{
+                  width: 20, height: 20, borderRadius: "50%", flexShrink: 0,
+                  border: s.taken ? "none" : "1.5px solid #C0BAB0",
+                  background: s.taken ? "#2C2A28" : "transparent",
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  transition: "all 0.3s",
+                }}>
+                  {s.taken && (
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none">
+                      <path d="M20 6L9 17l-5-5" stroke="#FAFAF7" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
+                    </svg>
+                  )}
+                </div>
+                <div style={{ flex: 1, opacity: s.taken ? 0.35 : 1, transition: "opacity 0.4s" }}>
+                  <span style={{ fontSize: 17 }}>{s.name}</span>
+                  <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 12, color: "#B0ACA5", marginLeft: 10 }}>{s.dose}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Deeper context — revealed, not displayed */}
+        <div style={{ marginBottom: 48 }}>
+          <div onClick={() => setShowHistory(!showHistory)} style={{
+            display: "flex", alignItems: "center", justifyContent: "space-between",
+            padding: "16px 0", borderTop: "1px solid rgba(0,0,0,0.06)",
+            cursor: "pointer",
+          }}>
+            <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 12, color: "#B0ACA5", letterSpacing: 0.5 }}>
+              Your protocol has been running for 86 days
+            </span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" style={{
+              transform: showHistory ? "rotate(180deg)" : "none",
+              transition: "transform 0.3s",
+            }}>
+              <path d="M6 9l6 6 6-6" stroke="#B0ACA5" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          </div>
+
+          {showHistory && (
+            <div style={{ padding: "16px 0", animation: "fadeUp 0.4s ease" }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                {[
+                  { period: "Last 30 days", adherence: "91%", sleep: "7.4 avg", spend: "$127" },
+                  { period: "Previous 30 days", adherence: "85%", sleep: "6.8 avg", spend: "$131" },
+                  { period: "First 30 days", adherence: "72%", sleep: "5.9 avg", spend: "$142" },
+                ].map((row, i) => (
+                  <div key={i} style={{
+                    display: "flex", justifyContent: "space-between", alignItems: "baseline",
+                    padding: "12px 0",
+                    borderBottom: "1px solid rgba(0,0,0,0.03)",
+                  }}>
+                    <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 12, color: "#B0ACA5", width: 140 }}>{row.period}</span>
+                    <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 12, fontFeatureSettings: "'tnum'" }}>{row.adherence}</span>
+                    <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 12, fontFeatureSettings: "'tnum'" }}>{row.sleep}</span>
+                    <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 12, fontFeatureSettings: "'tnum'" }}>{row.spend}</span>
+                  </div>
+                ))}
+              </div>
+              <p style={{ fontSize: 15, lineHeight: 1.8, color: "#7A756D", margin: "20px 0 0", fontStyle: "italic" }}>
+                The trajectory is encouraging. Your adherence has climbed twenty percentage points. Your sleep has improved by over a full point. Your costs have decreased as you've optimized brands.
+              </p>
+            </div>
+          )}
+        </div>
+
+        {/* Add — barely there */}
+        <div style={{
+          padding: "20px 0", borderTop: "1px solid rgba(0,0,0,0.06)",
+          display: "flex", alignItems: "center", gap: 16, cursor: "pointer",
+        }}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <path d="M4 7V4h3M17 4h3v3M4 17v3h3M17 20h3v-3" stroke="#B0ACA5" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+            <circle cx="12" cy="12" r="3" stroke="#B0ACA5" strokeWidth="1.5"/>
+          </svg>
+          <span style={{ fontFamily: "'Inter', sans-serif", fontSize: 12, color: "#B0ACA5" }}>Scan a label to add something new</span>
+        </div>
+
+        {/* Sign-off */}
+        <div style={{ marginTop: 48, paddingTop: 20, borderTop: "1px solid rgba(0,0,0,0.06)" }}>
+          <p style={{ fontSize: 14, color: "#C0BAB0", lineHeight: 1.6, margin: 0 }}>
+            This is a personal wellness record, not medical advice. The observations above are based on your self-reported data and supplement adherence patterns.
+          </p>
+        </div>
+      </div>
+
+      <style>{`
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+      `}</style>
+    </div>
+  );
+}
+
+
+  ReactDOM.render(<App />, document.getElementById("root"));
+  </script>
+</body>
+</html>

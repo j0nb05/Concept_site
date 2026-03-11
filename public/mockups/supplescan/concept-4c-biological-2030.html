@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SuppleScan — Biological Mirror (2030)</title>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Serif+Display&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+JP:wght@200;300;400;500&family=Noto+Sans+JP:wght@100;300;400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    #root { min-height: 100vh; }
+    .back-link {
+      position: fixed; top: 16px; left: 16px; z-index: 9999;
+      padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer;
+      font-size: 13px; font-weight: 500; font-family: inherit;
+      background: rgba(0,0,0,0.6); color: #fff;
+      backdrop-filter: blur(8px); text-decoration: none;
+      transition: background 0.2s;
+    }
+    .back-link:hover { background: rgba(0,0,0,0.8); }
+  </style>
+</head>
+<body>
+  <a href="/" class="back-link">&larr; Gallery</a>
+  <div id="root"></div>
+  <script type="text/babel">
+  const { useState, useEffect, useRef, useCallback, useMemo } = React;
+
+// CONCEPT 4C — "Biological Mirror" (2030+ Vision)
+//
+// Design thesis:
+// The app is no longer a tool. It's a living surface that reflects your
+// biological state. By 2030, wearables provide continuous biomarker data —
+// the supplement app synthesizes it into a single, evolving visual.
+//
+// Key departures:
+// - No text-first interface — the primary view is a generative visual
+//   that represents your current biological state as an organic form
+// - The "organism" breathes, shifts color, changes density based on
+//   real-time wellness signals
+// - Supplements aren't listed — they're embedded in the organism as
+//   visible elements contributing to its health
+// - Touching the organism reveals layers of information
+// - The entire app fits on one screen — depth replaces pages
+// - Color and motion ARE the data — you learn to read the organism
+//   the way you read a face
+
+const biomarkers = {
+  sleep: 7.8,
+  energy: 7.2,
+  stress: 3.1,
+  inflammation: 2.4,
+  hydration: 8.1,
+  recovery: 7.6,
+};
+
+const supplements = [
+  { name: "Vitamin D3", dose: "5,000 IU", active: true, contribution: "immune, bone, mood", angle: 30, radius: 0.7 },
+  { name: "Omega-3", dose: "1,200 mg", active: true, contribution: "brain, heart, inflammation", angle: 85, radius: 0.65 },
+  { name: "Magnesium", dose: "400 mg", active: true, contribution: "sleep, muscle, nerve", angle: 150, radius: 0.72 },
+  { name: "Zinc", dose: "30 mg", active: true, contribution: "immune, enzyme, repair", angle: 210, radius: 0.6 },
+  { name: "Ashwagandha", dose: "600 mg", active: true, contribution: "stress, cortisol, calm", angle: 270, radius: 0.68 },
+  { name: "B-Complex", dose: "1 cap", active: true, contribution: "energy, metabolism, neural", angle: 330, radius: 0.63 },
+];
+
+const overallHealth = (bio) => {
+  const vals = Object.values(bio);
+  // Invert stress and inflammation (lower is better)
+  const adjusted = [bio.sleep, bio.energy, 10 - bio.stress, 10 - bio.inflammation, bio.hydration, bio.recovery];
+  return adjusted.reduce((a, b) => a + b, 0) / adjusted.length;
+};
+
+// Map health score to color temperature
+const healthToHue = (score) => {
+  // 8+ = warm sage/green, 6-8 = neutral, <6 = cool/amber
+  if (score >= 8) return { h: 140, s: 18, l: 72 };
+  if (score >= 7) return { h: 95, s: 12, l: 75 };
+  if (score >= 6) return { h: 45, s: 15, l: 76 };
+  return { h: 30, s: 20, l: 73 };
+};
+
+export default function App() {
+  const [phase, setPhase] = useState(0);
+  const [selectedNode, setSelectedNode] = useState(null);
+  const [layer, setLayer] = useState("organism"); // organism | signals | protocol
+  const score = overallHealth(biomarkers);
+  const color = healthToHue(score);
+
+  useEffect(() => {
+    const interval = setInterval(() => setPhase(p => (p + 0.5) % 360), 30);
+    return () => clearInterval(interval);
+  }, []);
+
+  // Organic movement
+  const breathe = Math.sin((phase * Math.PI) / 180);
+  const drift = Math.cos((phase * 0.7 * Math.PI) / 180);
+
+  const centerX = 300;
+  const centerY = 300;
+  const baseRadius = 160;
+
+  // Generate organic blob path
+  const blobPath = () => {
+    const points = 8;
+    const coords = [];
+    for (let i = 0; i < points; i++) {
+      const angle = (i / points) * Math.PI * 2;
+      const wobble = Math.sin(phase * 0.02 + i * 1.3) * 12 + Math.cos(phase * 0.015 + i * 0.8) * 8;
+      const r = baseRadius + wobble + breathe * 6;
+      coords.push({
+        x: centerX + Math.cos(angle) * r,
+        y: centerY + Math.sin(angle) * r,
+      });
+    }
+    // Smooth closed curve
+    let d = `M ${coords[0].x} ${coords[0].y}`;
+    for (let i = 0; i < coords.length; i++) {
+      const curr = coords[i];
+      const next = coords[(i + 1) % coords.length];
+      const cp1x = curr.x + (next.x - coords[(i - 1 + coords.length) % coords.length].x) / 4;
+      const cp1y = curr.y + (next.y - coords[(i - 1 + coords.length) % coords.length].y) / 4;
+      const cp2x = next.x - (coords[(i + 2) % coords.length].x - curr.x) / 4;
+      const cp2y = next.y - (coords[(i + 2) % coords.length].y - curr.y) / 4;
+      d += ` C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${next.x} ${next.y}`;
+    }
+    return d + " Z";
+  };
+
+  return (
+    <div style={{
+      minHeight: "100vh",
+      background: `hsl(${color.h - 20}, ${color.s - 8}%, 96%)`,
+      fontFamily: "'Inter', -apple-system, sans-serif",
+      color: "#2C2A28",
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "center",
+      overflow: "hidden",
+      position: "relative",
+    }}>
+      {/* Ambient background layers */}
+      <div style={{
+        position: "fixed", inset: 0, pointerEvents: "none",
+        background: `radial-gradient(ellipse at 50% 40%, hsla(${color.h}, ${color.s}%, ${color.l}%, 0.15) 0%, transparent 70%)`,
+      }} />
+
+      {/* Top bar */}
+      <div style={{
+        width: "100%", maxWidth: 900, padding: "32px 32px 0",
+        display: "flex", justifyContent: "space-between", alignItems: "center",
+        position: "relative", zIndex: 2,
+      }}>
+        <div>
+          <div style={{ fontSize: 10, letterSpacing: 4, textTransform: "uppercase", color: "#B0ACA5" }}>
+            Biological State
+          </div>
+          <div style={{ fontSize: 13, color: "#7A756D", marginTop: 4 }}>March 10, 2026 · 9:14 AM</div>
+        </div>
+        <div style={{ display: "flex", gap: 2, background: "rgba(255,255,255,0.5)", borderRadius: 8, padding: 2, backdropFilter: "blur(8px)" }}>
+          {["organism", "signals", "protocol"].map(l => (
+            <button key={l} onClick={() => { setLayer(l); setSelectedNode(null); }} style={{
+              padding: "6px 16px", borderRadius: 6, border: "none", cursor: "pointer",
+              fontSize: 11, fontWeight: 500, textTransform: "capitalize",
+              background: layer === l ? "rgba(255,255,255,0.9)" : "transparent",
+              color: layer === l ? "#2C2A28" : "#B0ACA5",
+              transition: "all 0.2s",
+            }}>{l}</button>
+          ))}
+        </div>
+      </div>
+
+      {/* Main Organism View */}
+      {layer === "organism" && (
+        <div style={{ position: "relative", width: 600, height: 600, margin: "0 auto" }}>
+          <svg width="600" height="600" viewBox="0 0 600 600" style={{ position: "absolute", top: 0, left: 0 }}>
+            <defs>
+              <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor={`hsl(${color.h}, ${color.s + 10}%, ${color.l - 5}%)`} stopOpacity="0.6" />
+                <stop offset="60%" stopColor={`hsl(${color.h}, ${color.s}%, ${color.l}%)`} stopOpacity="0.3" />
+                <stop offset="100%" stopColor={`hsl(${color.h}, ${color.s - 5}%, ${color.l + 10}%)`} stopOpacity="0" />
+              </radialGradient>
+              <filter id="softBlur">
+                <feGaussianBlur stdDeviation="3" />
+              </filter>
+              <filter id="glow">
+                <feGaussianBlur stdDeviation="8" result="blur" />
+                <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+              </filter>
+            </defs>
+
+            {/* Outer aura */}
+            <circle cx={centerX} cy={centerY} r={baseRadius + 60 + breathe * 10}
+              fill="none" stroke={`hsla(${color.h}, ${color.s}%, ${color.l}%, 0.08)`} strokeWidth="40"
+              filter="url(#softBlur)" />
+
+            {/* Main organism body */}
+            <path d={blobPath()} fill="url(#coreGlow)" stroke={`hsla(${color.h}, ${color.s}%, ${color.l - 15}%, 0.2)`} strokeWidth="1" />
+
+            {/* Inner pulse */}
+            <circle cx={centerX + drift * 3} cy={centerY + breathe * 3}
+              r={60 + breathe * 8}
+              fill={`hsla(${color.h}, ${color.s + 5}%, ${color.l - 10}%, 0.15)`}
+              filter="url(#softBlur)" />
+
+            {/* Supplement nodes — orbiting elements */}
+            {supplements.map((s, i) => {
+              const a = ((s.angle + phase * 0.1) * Math.PI) / 180;
+              const r = baseRadius * s.radius + Math.sin(phase * 0.02 + i) * 6;
+              const x = centerX + Math.cos(a) * r;
+              const y = centerY + Math.sin(a) * r;
+              const isSelected = selectedNode === i;
+              const nodeR = isSelected ? 10 : 5;
+
+              return (
+                <g key={i} onClick={() => setSelectedNode(isSelected ? null : i)} style={{ cursor: "pointer" }}>
+                  {/* Connection line to center */}
+                  <line x1={centerX} y1={centerY} x2={x} y2={y}
+                    stroke={`hsla(${color.h}, ${color.s}%, ${color.l - 20}%, 0.08)`} strokeWidth="1" />
+                  {/* Node */}
+                  <circle cx={x} cy={y} r={nodeR}
+                    fill={`hsl(${color.h + i * 20}, ${color.s + 10}%, ${color.l - 15}%)`}
+                    stroke={isSelected ? "#2C2A28" : "transparent"} strokeWidth={isSelected ? 1.5 : 0}
+                    style={{ transition: "r 0.3s ease" }}
+                    filter={isSelected ? "url(#glow)" : "none"} />
+                </g>
+              );
+            })}
+          </svg>
+
+          {/* Selected node detail */}
+          {selectedNode !== null && (
+            <div style={{
+              position: "absolute", bottom: 20, left: "50%", transform: "translateX(-50%)",
+              background: "rgba(255,255,255,0.85)", backdropFilter: "blur(20px)",
+              padding: "20px 28px", borderRadius: 4, border: "1px solid rgba(0,0,0,0.06)",
+              minWidth: 280, textAlign: "center",
+              animation: "fadeUp 0.3s ease",
+            }}>
+              <div style={{ fontSize: 16, fontFamily: "'Georgia', serif", marginBottom: 4 }}>
+                {supplements[selectedNode].name}
+              </div>
+              <div style={{ fontSize: 12, color: "#B0ACA5", marginBottom: 8 }}>
+                {supplements[selectedNode].dose}
+              </div>
+              <div style={{ fontSize: 11, color: "#7A756D" }}>
+                Contributing to: {supplements[selectedNode].contribution}
+              </div>
+            </div>
+          )}
+
+          {/* Center score */}
+          <div style={{
+            position: "absolute",
+            top: "50%", left: "50%", transform: "translate(-50%, -50%)",
+            textAlign: "center", pointerEvents: "none",
+          }}>
+            <div style={{ fontSize: 36, fontWeight: 300, letterSpacing: -2, fontFeatureSettings: "'tnum'" }}>
+              {score.toFixed(1)}
+            </div>
+            <div style={{ fontSize: 10, letterSpacing: 3, textTransform: "uppercase", color: "#B0ACA5" }}>
+              Composite
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Signals View */}
+      {layer === "signals" && (
+        <div style={{ maxWidth: 600, width: "100%", padding: "48px 32px", position: "relative", zIndex: 2 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
+            {Object.entries(biomarkers).map(([key, val], i) => {
+              const isInverted = key === "stress" || key === "inflammation";
+              const displayVal = isInverted ? 10 - val : val;
+              const barWidth = (displayVal / 10) * 100;
+
+              return (
+                <div key={i} style={{
+                  display: "flex", alignItems: "center", gap: 24,
+                  padding: "20px 0",
+                  borderBottom: "1px solid rgba(0,0,0,0.04)",
+                }}>
+                  <div style={{ width: 100 }}>
+                    <div style={{ fontSize: 14, fontFamily: "'Georgia', serif", textTransform: "capitalize" }}>{key}</div>
+                    {isInverted && <div style={{ fontSize: 10, color: "#B0ACA5" }}>lower is better</div>}
+                  </div>
+                  <div style={{ flex: 1, height: 3, background: "rgba(0,0,0,0.04)", borderRadius: 0, position: "relative" }}>
+                    <div style={{
+                      height: "100%", width: `${barWidth}%`,
+                      background: displayVal >= 7 ? `hsl(${color.h}, ${color.s}%, ${color.l - 15}%)` : displayVal >= 5 ? "#B0ACA5" : "#C4907A",
+                      transition: "width 0.8s ease",
+                    }} />
+                  </div>
+                  <div style={{ width: 40, textAlign: "right" }}>
+                    <span style={{ fontSize: 16, fontWeight: 300, fontFeatureSettings: "'tnum'" }}>{val.toFixed(1)}</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <p style={{
+            fontFamily: "'Georgia', serif", fontSize: 15, lineHeight: 1.8,
+            color: "#7A756D", marginTop: 32, fontStyle: "italic",
+          }}>
+            Your stress and inflammation markers are both low — this is where you want them.
+            Sleep and hydration are driving the strongest positive signals today.
+          </p>
+        </div>
+      )}
+
+      {/* Protocol View */}
+      {layer === "protocol" && (
+        <div style={{ maxWidth: 600, width: "100%", padding: "48px 32px", position: "relative", zIndex: 2 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
+            {supplements.map((s, i) => (
+              <div key={i} style={{
+                display: "flex", alignItems: "center", justifyContent: "space-between",
+                padding: "18px 0",
+                borderBottom: "1px solid rgba(0,0,0,0.04)",
+              }}>
+                <div>
+                  <div style={{ fontSize: 16, fontFamily: "'Georgia', serif", marginBottom: 3 }}>{s.name}</div>
+                  <div style={{ fontSize: 11, color: "#B0ACA5" }}>{s.contribution}</div>
+                </div>
+                <div style={{ textAlign: "right" }}>
+                  <div style={{ fontSize: 13, fontFeatureSettings: "'tnum'" }}>{s.dose}</div>
+                  <div style={{
+                    fontSize: 10, marginTop: 3,
+                    color: s.active ? `hsl(${color.h}, ${color.s}%, ${color.l - 20}%)` : "#C4907A",
+                  }}>
+                    {s.active ? "Active" : "Depleted"}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div style={{
+            marginTop: 32, padding: "20px 24px",
+            border: "1px solid rgba(0,0,0,0.06)", borderRadius: 2,
+            display: "flex", alignItems: "center", justifyContent: "space-between",
+            background: "rgba(255,255,255,0.4)",
+          }}>
+            <div>
+              <div style={{ fontSize: 14, fontFamily: "'Georgia', serif" }}>Scan to add</div>
+              <div style={{ fontSize: 11, color: "#B0ACA5" }}>Camera reads the label. Everything else is inferred.</div>
+            </div>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path d="M4 7V4h3M17 4h3v3M4 17v3h3M17 20h3v-3" stroke="#B0ACA5" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+              <circle cx="12" cy="12" r="3" stroke="#B0ACA5" strokeWidth="1.5"/>
+            </svg>
+          </div>
+        </div>
+      )}
+
+      {/* Footer */}
+      <div style={{ padding: "32px", fontSize: 10, color: "#C0BAB0", letterSpacing: 1, textAlign: "center", position: "relative", zIndex: 2 }}>
+        Personal biological record · Not a diagnostic instrument
+      </div>
+
+      <style>{`
+        @keyframes fadeUp { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+      `}</style>
+    </div>
+  );
+}
+
+
+  ReactDOM.render(<App />, document.getElementById("root"));
+  </script>
+</body>
+</html>

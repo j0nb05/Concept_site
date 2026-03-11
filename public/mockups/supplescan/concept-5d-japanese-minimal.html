@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SuppleScan — Japanese Minimal (Ma)</title>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Serif+Display&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+JP:wght@200;300;400;500&family=Noto+Sans+JP:wght@100;300;400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    #root { min-height: 100vh; }
+    .back-link {
+      position: fixed; top: 16px; left: 16px; z-index: 9999;
+      padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer;
+      font-size: 13px; font-weight: 500; font-family: inherit;
+      background: rgba(0,0,0,0.6); color: #fff;
+      backdrop-filter: blur(8px); text-decoration: none;
+      transition: background 0.2s;
+    }
+    .back-link:hover { background: rgba(0,0,0,0.8); }
+  </style>
+</head>
+<body>
+  <a href="/" class="back-link">&larr; Gallery</a>
+  <div id="root"></div>
+  <script type="text/babel">
+  const { useState, useEffect, useRef, useCallback, useMemo } = React;
+
+// CONCEPT 5D — "Ma" (Japanese Minimalism)
+// Named after 間 (ma) — the Japanese concept of negative space as
+// a positive, active element of composition.
+// Think: Muji, Naoto Fukasawa, Kenya Hara, Japanese packaging.
+// - Negative space is the primary design element
+// - Ultra-thin hairline dividers instead of cards or containers
+// - A single typeface at varying weights — nothing competes
+// - Colour nearly absent — one deep indigo for the sole accent
+// - Elements are spread apart, breathing, unhurried
+// - Asymmetric balance — nothing is centred or mirrored
+// - The feeling of a tea ceremony: deliberate, quiet, precise
+
+const INDIGO = "#2D3047";
+const FAINT = "#D5D2CC";
+const GHOST = "#B5B0A8";
+
+const supplements = [
+  { name: "Vitamin D3", dose: "5,000 IU", brand: "Thorne", time: "morning", taken: true, supply: 47 },
+  { name: "Omega-3", dose: "1,200 mg", brand: "Nordic Naturals", time: "morning", taken: true, supply: 12 },
+  { name: "B-Complex", dose: "1 capsule", brand: "Pure Encapsulations", time: "morning", taken: true, supply: 8 },
+  { name: "Zinc", dose: "30 mg", brand: "Thorne", time: "morning", taken: false, supply: 52 },
+  { name: "Magnesium", dose: "400 mg", brand: "NOW Foods", time: "evening", taken: false, supply: 38 },
+  { name: "Ashwagandha", dose: "600 mg", brand: "Jarrow", time: "evening", taken: false, supply: 24 },
+];
+
+export default function App() {
+  const [suppList, setSuppList] = useState(supplements);
+  const [section, setSection] = useState("protocol");
+
+  const toggle = (i) => setSuppList(p => p.map((s, idx) => idx === i ? {...s, taken: !s.taken} : s));
+  const taken = suppList.filter(s => s.taken).length;
+  const total = suppList.length;
+
+  return (
+    <div style={{
+      minHeight: "100vh",
+      background: "#F6F4F0",
+      fontFamily: "'Inter', -apple-system, sans-serif",
+      color: INDIGO,
+      WebkitFontSmoothing: "antialiased",
+    }}>
+      <div style={{ maxWidth: 720, margin: "0 auto", padding: "72px 40px" }}>
+
+        {/* Brand Mark — barely there */}
+        <div style={{ marginBottom: 64, display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
+          <div>
+            <div style={{ fontSize: 9, letterSpacing: 6, textTransform: "uppercase", color: GHOST, marginBottom: 8 }}>
+              SuppleScan
+            </div>
+            <div style={{ fontSize: 12, color: GHOST }}>10 March 2026</div>
+          </div>
+          <div style={{ display: "flex", gap: 24 }}>
+            {["protocol", "coverage", "notes"].map(s => (
+              <button key={s} onClick={() => setSection(s)} style={{
+                background: "none", border: "none", cursor: "pointer", padding: 0,
+                fontSize: 11, letterSpacing: 1, textTransform: "capitalize",
+                color: section === s ? INDIGO : GHOST,
+                transition: "color 0.3s",
+              }}>{s}</button>
+            ))}
+          </div>
+        </div>
+
+        {section === "protocol" && (
+          <>
+            {/* Progress — a single line */}
+            <div style={{ marginBottom: 56 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 16 }}>
+                <span style={{ fontSize: 40, fontWeight: 200, fontFeatureSettings: "'tnum'", letterSpacing: -2 }}>
+                  {taken}<span style={{ fontSize: 18, color: GHOST }}>/{total}</span>
+                </span>
+                <span style={{ fontSize: 11, color: GHOST }}>
+                  {taken === total ? "Complete" : `${total - taken} remaining`}
+                </span>
+              </div>
+              <div style={{ height: 1, background: FAINT, position: "relative" }}>
+                <div style={{
+                  height: 1, background: INDIGO,
+                  width: `${(taken/total)*100}%`,
+                  transition: "width 0.8s cubic-bezier(0.16, 1, 0.3, 1)",
+                }} />
+              </div>
+            </div>
+
+            {/* Supplements — maximum space between elements */}
+            {["morning", "evening"].map((timeBlock, bi) => {
+              const items = suppList.filter(s => s.time === timeBlock);
+              return (
+                <div key={timeBlock} style={{ marginBottom: bi === 0 ? 48 : 0 }}>
+                  <div style={{
+                    fontSize: 9, letterSpacing: 5, textTransform: "uppercase",
+                    color: GHOST, marginBottom: 24,
+                  }}>{timeBlock}</div>
+
+                  {items.map((s, i) => {
+                    const origIdx = suppList.findIndex(x => x.name === s.name);
+                    const urgent = s.supply <= 14;
+                    return (
+                      <div key={i} onClick={() => toggle(origIdx)} style={{
+                        display: "flex", alignItems: "center",
+                        padding: "24px 0",
+                        borderBottom: `0.5px solid ${FAINT}`,
+                        cursor: "pointer",
+                        opacity: s.taken ? 0.3 : 1,
+                        transition: "opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1)",
+                      }}>
+                        {/* Minimal mark */}
+                        <div style={{
+                          width: 14, height: 14, borderRadius: 3, marginRight: 28, flexShrink: 0,
+                          border: s.taken ? `1.5px solid ${INDIGO}` : `1px solid ${FAINT}`,
+                          background: s.taken ? INDIGO : "transparent",
+                          display: "flex", alignItems: "center", justifyContent: "center",
+                          transition: "all 0.3s",
+                        }}>
+                          {s.taken && <svg width="8" height="8" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" stroke="#F6F4F0" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" fill="none"/></svg>}
+                        </div>
+
+                        {/* Name — large, weighted */}
+                        <div style={{ flex: 1 }}>
+                          <span style={{ fontSize: 18, fontWeight: 300, letterSpacing: -0.3 }}>{s.name}</span>
+                        </div>
+
+                        {/* Dose — spaced away */}
+                        <span style={{ fontSize: 12, color: GHOST, fontFeatureSettings: "'tnum'", marginRight: 40, minWidth: 80, textAlign: "right" }}>{s.dose}</span>
+
+                        {/* Supply */}
+                        <span style={{
+                          fontSize: 11, fontFeatureSettings: "'tnum'",
+                          color: urgent ? "#8B4513" : GHOST,
+                          fontWeight: urgent ? 500 : 400,
+                          minWidth: 40, textAlign: "right",
+                        }}>{s.supply}d</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })}
+
+            {/* Scan — barely visible, intentional */}
+            <div style={{ marginTop: 48, display: "flex", alignItems: "center", gap: 16, cursor: "pointer" }}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                <path d="M4 7V4h3M17 4h3v3M4 17v3h3M17 20h3v-3" stroke={GHOST} strokeWidth="1" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+              <span style={{ fontSize: 11, color: GHOST, letterSpacing: 0.5 }}>Scan to add</span>
+            </div>
+
+            {/* Bottom data — wide spacing */}
+            <div style={{ display: "flex", justifyContent: "space-between", marginTop: 56, paddingTop: 24, borderTop: `0.5px solid ${FAINT}` }}>
+              {[
+                { label: "Streak", value: "14" },
+                { label: "Month", value: "93%" },
+                { label: "Cost", value: "$127" },
+              ].map((s, i) => (
+                <div key={i}>
+                  <div style={{ fontSize: 9, letterSpacing: 4, textTransform: "uppercase", color: GHOST, marginBottom: 8 }}>{s.label}</div>
+                  <div style={{ fontSize: 22, fontWeight: 200, fontFeatureSettings: "'tnum'", letterSpacing: -1 }}>{s.value}</div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+
+        {section === "coverage" && (
+          <div>
+            <div style={{ marginBottom: 40 }}>
+              <div style={{ fontSize: 9, letterSpacing: 5, textTransform: "uppercase", color: GHOST, marginBottom: 8 }}>
+                Nutrient Coverage
+              </div>
+              <div style={{ fontSize: 12, color: GHOST }}>Relative to Recommended Dietary Allowance</div>
+            </div>
+
+            {[
+              { name: "Vitamin D", pct: 833 }, { name: "EPA + DHA", pct: 240 },
+              { name: "Magnesium", pct: 95 }, { name: "Zinc", pct: 273 },
+              { name: "B12", pct: 41667 }, { name: "B6", pct: 2941 }, { name: "Folate", pct: 200 },
+            ].map((n, i) => {
+              const capped = Math.min(n.pct, 100);
+              return (
+                <div key={i} style={{ padding: "20px 0", borderBottom: `0.5px solid ${FAINT}` }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 12 }}>
+                    <span style={{ fontSize: 15, fontWeight: 300 }}>{n.name}</span>
+                    <span style={{ fontSize: 12, fontFeatureSettings: "'tnum'", color: n.pct > 300 ? "#8B4513" : GHOST }}>
+                      {n.pct > 999 ? `${Math.round(n.pct/100)}x RDA` : `${n.pct}%`}
+                    </span>
+                  </div>
+                  <div style={{ height: 1, background: FAINT, position: "relative" }}>
+                    <div style={{ position: "absolute", left: "33.3%", top: -3, bottom: -3, width: 0.5, background: GHOST }} />
+                    <div style={{ height: 1, width: `${capped}%`, background: n.pct > 300 ? "#8B4513" : INDIGO, transition: "width 0.8s ease" }} />
+                  </div>
+                </div>
+              );
+            })}
+
+            <div style={{ fontSize: 10, color: GHOST, marginTop: 16, lineHeight: 1.8 }}>
+              The thin vertical mark indicates 100% RDA.
+            </div>
+          </div>
+        )}
+
+        {section === "notes" && (
+          <div>
+            <div style={{ marginBottom: 40 }}>
+              <div style={{ fontSize: 9, letterSpacing: 5, textTransform: "uppercase", color: GHOST, marginBottom: 8 }}>
+                Observations
+              </div>
+            </div>
+
+            {[
+              { date: "Today", text: "Fifteenth consecutive day. The morning routine is now automatic. The evening protocol still requires a reminder — consider setting one for 8:45 PM." },
+              { date: "Mar 7", text: "Sleep quality has measurably improved since the addition of magnesium glycinate. Average has risen from 5.8 to 7.4 over eight weeks." },
+              { date: "Mar 3", text: "B-Complex supply approaching ten days remaining. Omega-3 supply at two weeks. Both worth reordering before the end of next week." },
+            ].map((note, i) => (
+              <div key={i} style={{ padding: "24px 0", borderBottom: `0.5px solid ${FAINT}` }}>
+                <div style={{ fontSize: 10, letterSpacing: 2, color: GHOST, marginBottom: 12 }}>{note.date}</div>
+                <p style={{ margin: 0, fontSize: 14, fontWeight: 300, lineHeight: 1.9, color: "#4A4740", maxWidth: 560 }}>{note.text}</p>
+              </div>
+            ))}
+
+            <div style={{ marginTop: 32 }}>
+              <div style={{
+                padding: "20px 0", cursor: "pointer",
+                borderBottom: `0.5px solid ${FAINT}`,
+                fontSize: 12, color: GHOST,
+              }}>
+                Add a note
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Footer — just a line and a whisper */}
+        <div style={{ marginTop: 72, paddingTop: 16, borderTop: `0.5px solid ${FAINT}`, fontSize: 9, color: GHOST, letterSpacing: 2 }}>
+          Not medical advice
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+  ReactDOM.render(<App />, document.getElementById("root"));
+  </script>
+</body>
+</html>

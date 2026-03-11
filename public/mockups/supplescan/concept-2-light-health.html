@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SuppleScan — Light Health</title>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Serif+Display&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+JP:wght@200;300;400;500&family=Noto+Sans+JP:wght@100;300;400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    #root { min-height: 100vh; }
+    .back-link {
+      position: fixed; top: 16px; left: 16px; z-index: 9999;
+      padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer;
+      font-size: 13px; font-weight: 500; font-family: inherit;
+      background: rgba(0,0,0,0.6); color: #fff;
+      backdrop-filter: blur(8px); text-decoration: none;
+      transition: background 0.2s;
+    }
+    .back-link:hover { background: rgba(0,0,0,0.8); }
+  </style>
+</head>
+<body>
+  <a href="/" class="back-link">&larr; Gallery</a>
+  <div id="root"></div>
+  <script type="text/babel">
+  const { useState, useEffect, useRef, useCallback, useMemo } = React;
+
+const supplements = [
+  { id: 1, name: "Vitamin D3", brand: "Thorne", dose: "5000 IU", time: "8:00 AM", taken: true, color: "#FF9500", icon: "☀️", form: "Softgel" },
+  { id: 2, name: "Omega-3", brand: "Nordic Naturals", dose: "1200mg", time: "8:00 AM", taken: true, color: "#007AFF", icon: "🐟", form: "Softgel" },
+  { id: 3, name: "Magnesium", brand: "NOW Foods", dose: "400mg", time: "9:00 PM", taken: false, color: "#AF52DE", icon: "⚡", form: "Capsule" },
+  { id: 4, name: "Zinc", brand: "Thorne", dose: "30mg", time: "8:00 AM", taken: true, color: "#34C759", icon: "🛡️", form: "Capsule" },
+  { id: 5, name: "Ashwagandha", brand: "Jarrow", dose: "600mg", time: "9:00 PM", taken: false, color: "#FF2D55", icon: "🌿", form: "Capsule" },
+  { id: 6, name: "B-Complex", brand: "Pure Encapsulations", dose: "1 cap", time: "8:00 AM", taken: true, color: "#FF9500", icon: "🔋", form: "Capsule" },
+];
+
+const interactions = [
+  { type: "synergy", pair: "Vitamin D + Magnesium", note: "Magnesium helps activate Vitamin D", severity: "positive" },
+  { type: "synergy", pair: "Zinc + B-Complex", note: "B6 enhances zinc absorption", severity: "positive" },
+  { type: "timing", pair: "Magnesium + Zinc", note: "Best taken at different times to avoid competition", severity: "caution" },
+];
+
+const bodyMap = [
+  { label: "Brain", y: 8, nutrients: ["Omega-3", "B-Complex"], color: "#007AFF" },
+  { label: "Immune", y: 22, nutrients: ["Vitamin D", "Zinc"], color: "#34C759" },
+  { label: "Heart", y: 30, nutrients: ["Omega-3", "Magnesium"], color: "#FF2D55" },
+  { label: "Muscles", y: 50, nutrients: ["Magnesium", "Vitamin D"], color: "#AF52DE" },
+  { label: "Stress", y: 38, nutrients: ["Ashwagandha", "B-Complex"], color: "#FF9500" },
+  { label: "Gut", y: 42, nutrients: ["Zinc"], color: "#5AC8FA" },
+];
+
+export default function App() {
+  const [suppList, setSuppList] = useState(supplements);
+  const [activeTab, setActiveTab] = useState("today");
+  const [showScanResult, setShowScanResult] = useState(false);
+
+  const toggleTaken = (id) => {
+    setSuppList(prev => prev.map(s => s.id === id ? { ...s, taken: !s.taken } : s));
+  };
+
+  const takenCount = suppList.filter(s => s.taken).length;
+  const totalCount = suppList.length;
+  const progress = Math.round((takenCount / totalCount) * 100);
+
+  return (
+    <div style={{
+      minHeight: "100vh",
+      background: "linear-gradient(180deg, #F5F0EB 0%, #FAFAF8 30%)",
+      fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
+      color: "#1a1a1a",
+      maxWidth: 1200,
+      margin: "0 auto",
+      padding: 24,
+    }}>
+      {/* Nav Bar */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 32 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <div style={{ width: 40, height: 40, borderRadius: 12, background: "linear-gradient(135deg, #34C759, #30D158)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20 }}>🌱</div>
+          <div>
+            <div style={{ fontSize: 20, fontWeight: 700, color: "#1a1a1a" }}>StackWell</div>
+            <div style={{ fontSize: 12, color: "#999" }}>Smart Supplement Tracker</div>
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: 4, background: "#fff", borderRadius: 14, padding: 4, boxShadow: "0 1px 4px rgba(0,0,0,0.06)" }}>
+          {["today", "body map", "interactions", "scan"].map(tab => (
+            <button key={tab} onClick={() => { setActiveTab(tab); if(tab==="scan") setShowScanResult(false); }}
+              style={{
+                padding: "8px 18px", borderRadius: 10, border: "none", cursor: "pointer", fontSize: 13, fontWeight: 600, textTransform: "capitalize",
+                background: activeTab === tab ? "#1a1a1a" : "transparent",
+                color: activeTab === tab ? "#fff" : "#999",
+                transition: "all 0.2s",
+              }}>{tab}</button>
+          ))}
+        </div>
+      </div>
+
+      {activeTab === "today" && (
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
+          {/* Progress Card */}
+          <div style={{ background: "#fff", borderRadius: 24, padding: 28, boxShadow: "0 2px 12px rgba(0,0,0,0.04)" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 24 }}>
+              <div>
+                <h2 style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>Today's Progress</h2>
+                <p style={{ color: "#999", fontSize: 14, margin: "4px 0 0" }}>March 10, 2026</p>
+              </div>
+              <div style={{ textAlign: "right" }}>
+                <div style={{ fontSize: 36, fontWeight: 800, color: progress === 100 ? "#34C759" : "#1a1a1a" }}>{progress}%</div>
+                <div style={{ fontSize: 13, color: "#999" }}>{takenCount}/{totalCount} taken</div>
+              </div>
+            </div>
+            {/* Progress Bar */}
+            <div style={{ height: 12, borderRadius: 6, background: "#f0efe9", overflow: "hidden", marginBottom: 24 }}>
+              <div style={{
+                height: "100%", borderRadius: 6, width: `${progress}%`,
+                background: progress === 100 ? "linear-gradient(90deg, #34C759, #30D158)" : "linear-gradient(90deg, #007AFF, #5AC8FA)",
+                transition: "width 0.5s ease",
+              }} />
+            </div>
+            {/* Supplement Checklist */}
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {suppList.map(s => (
+                <div key={s.id} onClick={() => toggleTaken(s.id)}
+                  style={{
+                    display: "flex", alignItems: "center", gap: 14, padding: "14px 16px", borderRadius: 16, cursor: "pointer",
+                    background: s.taken ? "#f0faf2" : "#fafaf8",
+                    border: s.taken ? "1.5px solid #34C75930" : "1.5px solid #eee",
+                    transition: "all 0.2s",
+                  }}>
+                  <div style={{
+                    width: 28, height: 28, borderRadius: 8, border: s.taken ? "none" : "2px solid #ddd",
+                    background: s.taken ? "linear-gradient(135deg, #34C759, #30D158)" : "transparent",
+                    display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, color: "#fff", fontWeight: 700,
+                    transition: "all 0.2s",
+                  }}>{s.taken ? "✓" : ""}</div>
+                  <div style={{ fontSize: 22 }}>{s.icon}</div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: 14, fontWeight: 600, color: s.taken ? "#1a1a1a" : "#666", textDecoration: s.taken ? "none" : "none" }}>{s.name}</div>
+                    <div style={{ fontSize: 12, color: "#bbb" }}>{s.brand} · {s.dose} · {s.form}</div>
+                  </div>
+                  <div style={{ fontSize: 12, color: "#999", fontWeight: 500 }}>{s.time}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Right Column */}
+          <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+            {/* Streak Card */}
+            <div style={{
+              background: "linear-gradient(135deg, #1a1a1a, #2a2a3a)", borderRadius: 24, padding: 28, color: "#fff",
+              boxShadow: "0 4px 24px rgba(0,0,0,0.12)",
+            }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <div>
+                  <div style={{ fontSize: 13, color: "rgba(255,255,255,0.5)", marginBottom: 8 }}>Current Streak</div>
+                  <div style={{ fontSize: 48, fontWeight: 800, lineHeight: 1 }}>14</div>
+                  <div style={{ fontSize: 14, color: "rgba(255,255,255,0.5)", marginTop: 4 }}>days in a row 🔥</div>
+                </div>
+                <div style={{ textAlign: "right" }}>
+                  <div style={{ fontSize: 13, color: "rgba(255,255,255,0.5)", marginBottom: 8 }}>Best Streak</div>
+                  <div style={{ fontSize: 28, fontWeight: 700 }}>32</div>
+                  <div style={{ fontSize: 12, color: "rgba(255,255,255,0.4)" }}>days</div>
+                </div>
+              </div>
+              <div style={{ display: "flex", gap: 6, marginTop: 20 }}>
+                {Array.from({length: 14}).map((_, i) => (
+                  <div key={i} style={{ flex: 1, height: 6, borderRadius: 3, background: `linear-gradient(90deg, #34C759, #30D158)`, opacity: 0.5 + (i/14)*0.5 }} />
+                ))}
+              </div>
+            </div>
+
+            {/* Timing Schedule */}
+            <div style={{ background: "#fff", borderRadius: 24, padding: 28, boxShadow: "0 2px 12px rgba(0,0,0,0.04)" }}>
+              <h3 style={{ margin: "0 0 20px", fontSize: 18, fontWeight: 700 }}>Daily Schedule</h3>
+              <div style={{ position: "relative", paddingLeft: 24 }}>
+                <div style={{ position: "absolute", left: 8, top: 0, bottom: 0, width: 2, background: "#f0efe9" }} />
+                {[
+                  { time: "8:00 AM", label: "Morning Stack", items: ["Vitamin D3", "Omega-3", "Zinc", "B-Complex"], color: "#FF9500" },
+                  { time: "12:00 PM", label: "With Lunch", items: ["—"], color: "#007AFF" },
+                  { time: "9:00 PM", label: "Evening Stack", items: ["Magnesium", "Ashwagandha"], color: "#AF52DE" },
+                ].map((block, i) => (
+                  <div key={i} style={{ marginBottom: 24, position: "relative" }}>
+                    <div style={{ position: "absolute", left: -20, top: 4, width: 12, height: 12, borderRadius: "50%", background: block.color, border: "3px solid #fff" }} />
+                    <div style={{ fontSize: 12, color: "#999", fontWeight: 600, marginBottom: 4 }}>{block.time}</div>
+                    <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>{block.label}</div>
+                    <div style={{ fontSize: 13, color: "#888" }}>{block.items.join(", ")}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Quick Stats */}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+              {[
+                { label: "Monthly Cost", value: "$127", sub: "↓ 8%", color: "#34C759" },
+                { label: "Stack Score", value: "92", sub: "Excellent", color: "#007AFF" },
+              ].map((s, i) => (
+                <div key={i} style={{ background: "#fff", borderRadius: 20, padding: 20, boxShadow: "0 2px 12px rgba(0,0,0,0.04)" }}>
+                  <div style={{ fontSize: 12, color: "#999", marginBottom: 8 }}>{s.label}</div>
+                  <div style={{ fontSize: 28, fontWeight: 800 }}>{s.value}</div>
+                  <div style={{ fontSize: 12, color: s.color, fontWeight: 600, marginTop: 2 }}>{s.sub}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activeTab === "body map" && (
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
+          <div style={{ background: "#fff", borderRadius: 24, padding: 32, boxShadow: "0 2px 12px rgba(0,0,0,0.04)", position: "relative", minHeight: 500 }}>
+            <h2 style={{ margin: "0 0 8px", fontSize: 20, fontWeight: 700 }}>Body Nutrient Map</h2>
+            <p style={{ color: "#999", fontSize: 13, margin: "0 0 24px" }}>See where your supplements are working</p>
+            {/* Simplified Body Silhouette */}
+            <div style={{ position: "relative", width: 200, margin: "0 auto" }}>
+              <div style={{ width: 200, height: 400, background: "linear-gradient(180deg, #f8f7f4, #f0efe9)", borderRadius: "100px 100px 60px 60px", position: "relative" }}>
+                {/* Head */}
+                <div style={{ width: 80, height: 80, borderRadius: "50%", background: "#e8e6e0", position: "absolute", top: -20, left: 60, }} />
+                {bodyMap.map((part, i) => (
+                  <div key={i} style={{
+                    position: "absolute", top: `${part.y}%`, left: i % 2 === 0 ? -140 : 210,
+                    display: "flex", alignItems: "center", gap: 8,
+                    flexDirection: i % 2 === 0 ? "row-reverse" : "row",
+                  }}>
+                    <div style={{ width: 10, height: 10, borderRadius: "50%", background: part.color }} />
+                    <div style={{ textAlign: i % 2 === 0 ? "right" : "left" }}>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: part.color }}>{part.label}</div>
+                      <div style={{ fontSize: 11, color: "#999" }}>{part.nutrients.join(", ")}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <div style={{ background: "#fff", borderRadius: 24, padding: 28, boxShadow: "0 2px 12px rgba(0,0,0,0.04)" }}>
+              <h3 style={{ margin: "0 0 16px", fontSize: 18, fontWeight: 700 }}>System Coverage</h3>
+              {bodyMap.map((part, i) => (
+                <div key={i} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderBottom: i < bodyMap.length - 1 ? "1px solid #f5f5f2" : "none" }}>
+                  <div style={{ width: 36, height: 36, borderRadius: 10, background: `${part.color}15`, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <div style={{ width: 10, height: 10, borderRadius: "50%", background: part.color }} />
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: 14, fontWeight: 600 }}>{part.label}</div>
+                    <div style={{ fontSize: 12, color: "#999" }}>{part.nutrients.length} nutrients supporting</div>
+                  </div>
+                  <div style={{ fontSize: 12, fontWeight: 600, padding: "4px 12px", borderRadius: 20, background: "#f0faf2", color: "#34C759" }}>Covered</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activeTab === "interactions" && (
+        <div style={{ maxWidth: 700, margin: "0 auto" }}>
+          <div style={{ background: "#fff", borderRadius: 24, padding: 32, boxShadow: "0 2px 12px rgba(0,0,0,0.04)" }}>
+            <h2 style={{ margin: "0 0 8px", fontSize: 22, fontWeight: 700 }}>Supplement Interactions</h2>
+            <p style={{ color: "#999", fontSize: 14, margin: "0 0 28px" }}>AI-analyzed interactions in your current stack</p>
+            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+              {interactions.map((int, i) => (
+                <div key={i} style={{
+                  padding: 20, borderRadius: 18,
+                  background: int.severity === "positive" ? "#f0faf2" : "#fffbf0",
+                  border: `1.5px solid ${int.severity === "positive" ? "#34C75920" : "#FF950020"}`,
+                }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
+                    <span style={{
+                      fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 20, textTransform: "uppercase", letterSpacing: 0.5,
+                      background: int.severity === "positive" ? "#34C759" : "#FF9500",
+                      color: "#fff",
+                    }}>{int.type}</span>
+                    <span style={{ fontSize: 15, fontWeight: 700 }}>{int.pair}</span>
+                  </div>
+                  <p style={{ margin: 0, fontSize: 14, color: "#666", lineHeight: 1.5 }}>{int.note}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activeTab === "scan" && (
+        <div style={{ maxWidth: 500, margin: "0 auto", textAlign: "center" }}>
+          <div style={{ background: "#fff", borderRadius: 24, padding: 40, boxShadow: "0 2px 12px rgba(0,0,0,0.04)" }}>
+            {!showScanResult ? (
+              <>
+                <div style={{
+                  width: 180, height: 180, margin: "0 auto 28px", borderRadius: 24,
+                  background: "#f8f7f4", border: "3px dashed #ddd",
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                }}>
+                  <div style={{ fontSize: 56 }}>📷</div>
+                </div>
+                <h2 style={{ margin: "0 0 8px", fontSize: 22, fontWeight: 700 }}>Add Supplement</h2>
+                <p style={{ color: "#999", fontSize: 14, margin: "0 0 28px", lineHeight: 1.6 }}>
+                  Scan the label or barcode to auto-fill all details
+                </p>
+                <button onClick={() => setShowScanResult(true)} style={{
+                  padding: "14px 48px", borderRadius: 14, border: "none", cursor: "pointer",
+                  background: "#1a1a1a", color: "#fff", fontSize: 15, fontWeight: 600,
+                  boxShadow: "0 4px 16px rgba(0,0,0,0.15)",
+                }}>Scan Label</button>
+                <div style={{ display: "flex", justifyContent: "center", gap: 20, marginTop: 24 }}>
+                  <span style={{ fontSize: 13, color: "#bbb", cursor: "pointer" }}>📊 Barcode</span>
+                  <span style={{ fontSize: 13, color: "#bbb" }}>|</span>
+                  <span style={{ fontSize: 13, color: "#bbb", cursor: "pointer" }}>✍️ Manual Entry</span>
+                </div>
+              </>
+            ) : (
+              <>
+                <div style={{ fontSize: 48, marginBottom: 16 }}>✅</div>
+                <h2 style={{ margin: "0 0 8px", fontSize: 22, fontWeight: 700 }}>Scanned Successfully!</h2>
+                <div style={{ background: "#f8f7f4", borderRadius: 18, padding: 20, margin: "20px 0", textAlign: "left" }}>
+                  <div style={{ fontSize: 18, fontWeight: 700, marginBottom: 12 }}>Turmeric Curcumin</div>
+                  {[
+                    ["Brand", "Meriva"],
+                    ["Serving", "500mg"],
+                    ["Form", "Capsule"],
+                    ["Key Nutrient", "Curcuminoids 100mg"],
+                    ["Other", "BioPerine 5mg"],
+                  ].map(([k, v], i) => (
+                    <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: i < 4 ? "1px solid #eee" : "none" }}>
+                      <span style={{ fontSize: 13, color: "#999" }}>{k}</span>
+                      <span style={{ fontSize: 13, fontWeight: 600 }}>{v}</span>
+                    </div>
+                  ))}
+                </div>
+                <button onClick={() => setShowScanResult(false)} style={{
+                  padding: "12px 36px", borderRadius: 12, border: "none", cursor: "pointer",
+                  background: "#34C759", color: "#fff", fontSize: 14, fontWeight: 600,
+                }}>Add to Stack</button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+
+  ReactDOM.render(<App />, document.getElementById("root"));
+  </script>
+</body>
+</html>

@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SuppleScan — Architectural</title>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Serif+Display&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+JP:wght@200;300;400;500&family=Noto+Sans+JP:wght@100;300;400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    #root { min-height: 100vh; }
+    .back-link {
+      position: fixed; top: 16px; left: 16px; z-index: 9999;
+      padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer;
+      font-size: 13px; font-weight: 500; font-family: inherit;
+      background: rgba(0,0,0,0.6); color: #fff;
+      backdrop-filter: blur(8px); text-decoration: none;
+      transition: background 0.2s;
+    }
+    .back-link:hover { background: rgba(0,0,0,0.8); }
+  </style>
+</head>
+<body>
+  <a href="/" class="back-link">&larr; Gallery</a>
+  <div id="root"></div>
+  <script type="text/babel">
+  const { useState, useEffect, useRef, useCallback, useMemo } = React;
+
+// CONCEPT 5A — "Architectural"
+// Swiss/Bauhaus influenced. Grid-precise. Systematic.
+// Think: Braun products, Dieter Rams, the Zürich school of design.
+// - Strict column grid — everything aligns to an invisible structure
+// - Black, white, one functional red for alerts
+// - Horizontal rules as primary visual element
+// - Type is Helvetica-minded: medium weight, tight, purposeful
+// - Numbers are the star — large, tabular, beautifully set
+// - No decoration. Zero. Every mark means something.
+// - Dense but breathable — the grid gives it air
+
+const supplements = [
+  { name: "Vitamin D3", brand: "Thorne", dose: "5,000 IU", time: "AM", taken: true, supply: 47, cost: 18 },
+  { name: "Omega-3 EPA/DHA", brand: "Nordic Naturals", dose: "1,200 mg", time: "AM", taken: true, supply: 12, cost: 35 },
+  { name: "Magnesium Glycinate", brand: "NOW Foods", dose: "400 mg", time: "PM", taken: false, supply: 38, cost: 12 },
+  { name: "Zinc Picolinate", brand: "Thorne", dose: "30 mg", time: "AM", taken: false, supply: 52, cost: 14 },
+  { name: "Ashwagandha KSM-66", brand: "Jarrow", dose: "600 mg", time: "PM", taken: false, supply: 24, cost: 22 },
+  { name: "B-Complex Methylated", brand: "Pure Encapsulations", dose: "1 capsule", time: "AM", taken: true, supply: 8, cost: 28 },
+];
+
+const adherence = [91, 85, 72, 89, 93, 88, 95, 78, 88, 86, 92, 88];
+const monthLabels = ["Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
+
+export default function App() {
+  const [suppList, setSuppList] = useState(supplements);
+  const [section, setSection] = useState("protocol");
+
+  const toggle = (i) => setSuppList(p => p.map((s, idx) => idx === i ? {...s, taken: !s.taken} : s));
+  const taken = suppList.filter(s => s.taken).length;
+  const total = suppList.length;
+  const totalCost = suppList.reduce((a, s) => a + s.cost, 0);
+
+  const RED = "#D42B2B";
+
+  return (
+    <div style={{
+      minHeight: "100vh",
+      background: "#fff",
+      fontFamily: "'Helvetica Neue', 'Arial', sans-serif",
+      color: "#000",
+      WebkitFontSmoothing: "antialiased",
+    }}>
+      <div style={{ maxWidth: 1000, margin: "0 auto", padding: "40px 48px" }}>
+
+        {/* Masthead — rigid, systematic */}
+        <div style={{ display: "grid", gridTemplateColumns: "1fr auto", alignItems: "end", paddingBottom: 12, borderBottom: "3px solid #000", marginBottom: 0 }}>
+          <div>
+            <div style={{ fontSize: 9, letterSpacing: 5, textTransform: "uppercase", color: "#999", marginBottom: 6 }}>Supplement Protocol Manager</div>
+            <div style={{ fontSize: 32, fontWeight: 500, letterSpacing: -1.5, lineHeight: 1 }}>SuppleScan</div>
+          </div>
+          <div style={{ fontSize: 12, color: "#999", textAlign: "right", lineHeight: 1.5 }}>
+            <div>10.03.2026</div>
+            <div>Tuesday</div>
+          </div>
+        </div>
+
+        {/* Section Nav */}
+        <div style={{ display: "flex", borderBottom: "1px solid #e0e0e0" }}>
+          {["protocol", "analysis", "history"].map(s => (
+            <button key={s} onClick={() => setSection(s)} style={{
+              padding: "12px 0", marginRight: 32, background: "none", border: "none", cursor: "pointer",
+              fontSize: 11, fontWeight: 500, letterSpacing: 1.5, textTransform: "uppercase",
+              color: section === s ? "#000" : "#bbb",
+              borderBottom: section === s ? "2px solid #000" : "2px solid transparent",
+              marginBottom: -1,
+            }}>{s}</button>
+          ))}
+        </div>
+
+        {section === "protocol" && (
+          <div style={{ display: "grid", gridTemplateColumns: "3fr 1fr", gap: 0 }}>
+            {/* Main — Protocol Table */}
+            <div style={{ borderRight: "1px solid #e0e0e0", paddingRight: 40 }}>
+              {/* Metrics strip */}
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 0, borderBottom: "1px solid #e0e0e0" }}>
+                {[
+                  { label: "Taken", value: `${taken}/${total}` },
+                  { label: "Streak", value: "14" },
+                  { label: "Adherence", value: "88%" },
+                  { label: "Monthly", value: `$${totalCost}` },
+                  { label: "Daily", value: `$${(totalCost/30).toFixed(2)}` },
+                ].map((m, i) => (
+                  <div key={i} style={{ padding: "16px 0", borderRight: i < 4 ? "1px solid #f0f0f0" : "none", paddingLeft: i > 0 ? 16 : 0 }}>
+                    <div style={{ fontSize: 9, letterSpacing: 2, textTransform: "uppercase", color: "#999", marginBottom: 6 }}>{m.label}</div>
+                    <div style={{ fontSize: 22, fontWeight: 500, fontFeatureSettings: "'tnum'", letterSpacing: -0.5 }}>{m.value}</div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Table */}
+              <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                <thead>
+                  <tr style={{ borderBottom: "1px solid #e0e0e0" }}>
+                    {["", "Name", "Brand", "Dose", "Time", "Supply", "$/mo"].map((h, i) => (
+                      <th key={i} style={{
+                        padding: "10px 0", textAlign: "left", fontSize: 9,
+                        fontWeight: 500, letterSpacing: 2, textTransform: "uppercase", color: "#999",
+                        width: i === 0 ? 32 : i === 1 ? "auto" : i === 2 ? 140 : 80,
+                      }}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {suppList.map((s, i) => (
+                    <tr key={i} onClick={() => toggle(i)} style={{
+                      borderBottom: "1px solid #f5f5f5", cursor: "pointer",
+                      background: s.taken ? "#FAFAFA" : "#fff",
+                    }}>
+                      <td style={{ padding: "14px 0" }}>
+                        <div style={{
+                          width: 16, height: 16, borderRadius: 2,
+                          border: s.taken ? "none" : "1.5px solid #ccc",
+                          background: s.taken ? "#000" : "transparent",
+                          display: "flex", alignItems: "center", justifyContent: "center",
+                        }}>
+                          {s.taken && <svg width="10" height="10" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" fill="none"/></svg>}
+                        </div>
+                      </td>
+                      <td style={{ fontSize: 13, fontWeight: 500, opacity: s.taken ? 0.35 : 1 }}>{s.name}</td>
+                      <td style={{ fontSize: 12, color: "#999" }}>{s.brand}</td>
+                      <td style={{ fontSize: 12, fontFeatureSettings: "'tnum'" }}>{s.dose}</td>
+                      <td><span style={{
+                        fontSize: 10, fontWeight: 600, letterSpacing: 1,
+                        color: s.time === "AM" ? "#000" : "#666",
+                      }}>{s.time}</span></td>
+                      <td style={{
+                        fontSize: 12, fontFeatureSettings: "'tnum'",
+                        color: s.supply <= 14 ? RED : "#000", fontWeight: s.supply <= 14 ? 600 : 400
+                      }}>{s.supply}d</td>
+                      <td style={{ fontSize: 12, fontFeatureSettings: "'tnum'" }}>${s.cost}</td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr style={{ borderTop: "2px solid #000" }}>
+                    <td /><td style={{ fontSize: 11, fontWeight: 600, padding: "12px 0" }}>{total} items</td>
+                    <td /><td /><td /><td />
+                    <td style={{ fontSize: 12, fontWeight: 600, fontFeatureSettings: "'tnum'" }}>${totalCost}</td>
+                  </tr>
+                </tfoot>
+              </table>
+
+              {/* Add */}
+              <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "16px 0", borderTop: "1px solid #f0f0f0", marginTop: 8, cursor: "pointer" }}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 5v14m-7-7h14" stroke="#999" strokeWidth="1.5" strokeLinecap="round"/></svg>
+                <span style={{ fontSize: 11, color: "#999", letterSpacing: 0.5 }}>Add via label scan or manual entry</span>
+              </div>
+            </div>
+
+            {/* Sidebar */}
+            <div style={{ paddingLeft: 40 }}>
+              {/* Adherence Heatmap */}
+              <div style={{ marginTop: 16, marginBottom: 32 }}>
+                <div style={{ fontSize: 9, letterSpacing: 2, textTransform: "uppercase", color: "#999", marginBottom: 12 }}>30-Day Adherence</div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 3 }}>
+                  {Array.from({ length: 28 }).map((_, i) => {
+                    const val = Math.random();
+                    return (
+                      <div key={i} style={{
+                        aspectRatio: "1", borderRadius: 1,
+                        background: val > 0.85 ? "#000" : val > 0.5 ? "#999" : val > 0.2 ? "#ddd" : "#f5f5f5",
+                      }} />
+                    );
+                  })}
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6 }}>
+                  <span style={{ fontSize: 9, color: "#ccc" }}>4 weeks ago</span>
+                  <span style={{ fontSize: 9, color: "#ccc" }}>Today</span>
+                </div>
+              </div>
+
+              {/* Alerts */}
+              <div style={{ marginBottom: 32 }}>
+                <div style={{ fontSize: 9, letterSpacing: 2, textTransform: "uppercase", color: "#999", marginBottom: 12 }}>Alerts</div>
+                {suppList.filter(s => s.supply <= 14).map((s, i) => (
+                  <div key={i} style={{ padding: "10px 0", borderTop: "1px solid #f5f5f5" }}>
+                    <div style={{ fontSize: 12, fontWeight: 500 }}>{s.name}</div>
+                    <div style={{ fontSize: 11, color: RED, marginTop: 2 }}>{s.supply} days remaining</div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Interactions */}
+              <div>
+                <div style={{ fontSize: 9, letterSpacing: 2, textTransform: "uppercase", color: "#999", marginBottom: 12 }}>Key Interactions</div>
+                {[
+                  { pair: "D3 + Mg", type: "Synergy" },
+                  { pair: "Zn + Mg", type: "Separate" },
+                  { pair: "B6 + Zn", type: "Synergy" },
+                ].map((int, i) => (
+                  <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderTop: "1px solid #f5f5f5" }}>
+                    <span style={{ fontSize: 11 }}>{int.pair}</span>
+                    <span style={{ fontSize: 10, fontWeight: 500, color: int.type === "Synergy" ? "#000" : RED }}>{int.type}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {section === "analysis" && (
+          <div style={{ paddingTop: 24 }}>
+            <div style={{ fontSize: 9, letterSpacing: 2, textTransform: "uppercase", color: "#999", marginBottom: 16 }}>Nutrient Coverage vs RDA</div>
+            {[
+              { name: "Vitamin D", pct: 833 }, { name: "EPA+DHA", pct: 240 }, { name: "Magnesium", pct: 95 },
+              { name: "Zinc", pct: 273 }, { name: "B12", pct: 41667 }, { name: "B6", pct: 2941 }, { name: "Folate", pct: 200 },
+            ].map((n, i) => {
+              const capped = Math.min(n.pct, 100);
+              return (
+                <div key={i} style={{ display: "grid", gridTemplateColumns: "120px 1fr 80px", alignItems: "center", padding: "10px 0", borderBottom: "1px solid #f5f5f5" }}>
+                  <span style={{ fontSize: 12, fontWeight: 500 }}>{n.name}</span>
+                  <div style={{ height: 3, background: "#f0f0f0", position: "relative" }}>
+                    <div style={{ position: "absolute", left: "33.3%", top: -3, bottom: -3, width: 1, background: "#ccc" }} />
+                    <div style={{ height: "100%", width: `${capped}%`, background: n.pct > 300 ? RED : "#000" }} />
+                  </div>
+                  <span style={{ fontSize: 11, fontFeatureSettings: "'tnum'", textAlign: "right", fontWeight: 500, color: n.pct > 300 ? RED : "#000" }}>
+                    {n.pct > 999 ? `${Math.round(n.pct/100)}x` : `${n.pct}%`}
+                  </span>
+                </div>
+              );
+            })}
+            <div style={{ fontSize: 10, color: "#bbb", marginTop: 12 }}>Marker at 100% RDA. Values above 300% flagged.</div>
+          </div>
+        )}
+
+        {section === "history" && (
+          <div style={{ paddingTop: 24 }}>
+            <div style={{ fontSize: 9, letterSpacing: 2, textTransform: "uppercase", color: "#999", marginBottom: 16 }}>12-Month Adherence</div>
+            <div style={{ display: "flex", alignItems: "flex-end", gap: 8, height: 160, borderBottom: "1px solid #e0e0e0", paddingBottom: 8 }}>
+              {adherence.map((v, i) => (
+                <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
+                  <span style={{ fontSize: 10, fontFeatureSettings: "'tnum'", fontWeight: 500 }}>{v}%</span>
+                  <div style={{ width: "100%", background: "#000", height: `${(v/100)*120}px`, borderRadius: 0, minHeight: 2 }} />
+                </div>
+              ))}
+            </div>
+            <div style={{ display: "flex", gap: 8, marginTop: 6 }}>
+              {monthLabels.map((m, i) => (
+                <div key={i} style={{ flex: 1, textAlign: "center", fontSize: 9, color: "#999" }}>{m}</div>
+              ))}
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 0, marginTop: 32, borderTop: "1px solid #e0e0e0" }}>
+              {[
+                { label: "Average", value: `${Math.round(adherence.reduce((a,b) => a+b, 0) / adherence.length)}%` },
+                { label: "Best Month", value: "95%" },
+                { label: "Current Trend", value: "Stable" },
+              ].map((s, i) => (
+                <div key={i} style={{ padding: "16px 0", borderRight: i < 2 ? "1px solid #f0f0f0" : "none", paddingLeft: i > 0 ? 24 : 0 }}>
+                  <div style={{ fontSize: 9, letterSpacing: 2, textTransform: "uppercase", color: "#999", marginBottom: 6 }}>{s.label}</div>
+                  <div style={{ fontSize: 20, fontWeight: 500, fontFeatureSettings: "'tnum'" }}>{s.value}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Footer */}
+        <div style={{ marginTop: 48, paddingTop: 12, borderTop: "1px solid #e0e0e0", display: "flex", justifyContent: "space-between", fontSize: 9, color: "#ccc", letterSpacing: 1 }}>
+          <span>SuppleScan</span>
+          <span>Not medical advice</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+  ReactDOM.render(<App />, document.getElementById("root"));
+  </script>
+</body>
+</html>

@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SuppleScan — Supplement Detail</title>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Serif+Display&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+JP:wght@200;300;400;500&family=Noto+Sans+JP:wght@100;300;400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    #root { min-height: 100vh; }
+    .back-link {
+      position: fixed; top: 16px; left: 16px; z-index: 9999;
+      padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer;
+      font-size: 13px; font-weight: 500; font-family: inherit;
+      background: rgba(0,0,0,0.6); color: #fff;
+      backdrop-filter: blur(8px); text-decoration: none;
+      transition: background 0.2s;
+    }
+    .back-link:hover { background: rgba(0,0,0,0.8); }
+  </style>
+</head>
+<body>
+  <a href="/" class="back-link">&larr; Gallery</a>
+  <div id="root"></div>
+  <script type="text/babel">
+  const { useState, useEffect, useRef, useCallback, useMemo } = React;
+
+// Concept 2B: Deep Supplement Detail + Interaction Intelligence
+// When you tap a supplement, you get a rich, educational detail view:
+// - Clear dosage + form info
+// - Absorption tips
+// - Interaction map with other supps in your stack
+// - Research snippets
+// - Sourcing / quality indicators
+// - Personal notes journal
+
+const supplement = {
+  name: "Magnesium Glycinate",
+  brand: "NOW Foods",
+  dose: "400mg",
+  form: "Capsule",
+  icon: "⚡",
+  color: "#8B5CF6",
+  servingSize: "2 capsules",
+  servingsPerContainer: 60,
+  daysSupply: 60,
+  price: 14.99,
+  perDay: 0.25,
+  nsfCertified: true,
+  thirdPartyTested: true,
+  gmpFacility: true,
+  vegan: true,
+  glutenFree: true,
+};
+
+const nutrients = [
+  { name: "Magnesium (as glycinate)", amount: "400mg", rda: "95%", bar: 95 },
+  { name: "Glycine", amount: "~2800mg", rda: "—", bar: 0 },
+];
+
+const interactions = [
+  { supp: "Vitamin D3", icon: "☀️", type: "synergy", desc: "Magnesium activates Vitamin D. Without sufficient magnesium, Vitamin D remains inactive in the body.", severity: "positive" },
+  { supp: "Zinc", icon: "🛡️", type: "competition", desc: "High-dose zinc and magnesium compete for absorption. Best taken at different meals or times of day.", severity: "caution" },
+  { supp: "Omega-3", icon: "🐟", type: "neutral", desc: "No known interaction. Safe to take together.", severity: "neutral" },
+  { supp: "Ashwagandha", icon: "🌿", type: "synergy", desc: "Both support relaxation and sleep quality. Complementary evening stack.", severity: "positive" },
+  { supp: "B-Complex", icon: "🔋", type: "synergy", desc: "B6 enhances magnesium transport into cells. Great pairing.", severity: "positive" },
+];
+
+const timeline = [
+  { date: "Mar 10", note: "Switched from citrate to glycinate — less GI discomfort" },
+  { date: "Feb 22", note: "Increased dose from 200mg to 400mg per doctor suggestion" },
+  { date: "Jan 15", note: "Started magnesium for sleep support" },
+];
+
+const research = [
+  { title: "Magnesium and sleep quality", source: "Nutrients, 2023", finding: "Supplementation improved subjective sleep quality in adults with low magnesium status." },
+  { title: "Glycinate vs citrate bioavailability", source: "JACN, 2022", finding: "Glycinate form showed higher bioavailability and fewer gastrointestinal side effects." },
+  { title: "Magnesium and stress response", source: "Nutrients, 2020", finding: "Adequate magnesium is associated with lower cortisol levels and reduced stress reactivity." },
+];
+
+const Card = ({ children, style = {} }) => (
+  <div style={{ background: "#fff", borderRadius: 22, padding: 24, boxShadow: "0 1px 8px rgba(0,0,0,0.04), 0 0 1px rgba(0,0,0,0.08)", ...style }}>{children}</div>
+);
+
+const Badge = ({ children, color = "#34C759", bg }) => (
+  <span style={{ fontSize: 11, fontWeight: 600, padding: "3px 10px", borderRadius: 20, background: bg || `${color}12`, color }}>{children}</span>
+);
+
+export default function App() {
+  const [activeTab, setActiveTab] = useState("overview");
+  const [expandedInteraction, setExpandedInteraction] = useState(null);
+
+  return (
+    <div style={{
+      minHeight: "100vh",
+      background: "linear-gradient(180deg, #FBF8F4 0%, #FAFAF8 100%)",
+      fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
+      color: "#1a1a1a",
+      maxWidth: 1200,
+      margin: "0 auto",
+      padding: "28px 24px",
+    }}>
+      {/* Back Nav */}
+      <button style={{ display: "flex", alignItems: "center", gap: 6, background: "none", border: "none", color: "#007AFF", fontSize: 14, fontWeight: 600, cursor: "pointer", marginBottom: 20, padding: 0 }}>
+        ← Back to Stack
+      </button>
+
+      {/* Hero Card */}
+      <Card style={{ marginBottom: 24, padding: 0, overflow: "hidden" }}>
+        <div style={{ display: "flex" }}>
+          {/* Left: Main Info */}
+          <div style={{ flex: 1, padding: 32 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 20 }}>
+              <div style={{ width: 60, height: 60, borderRadius: 18, background: `${supplement.color}10`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 30 }}>{supplement.icon}</div>
+              <div>
+                <h1 style={{ margin: 0, fontSize: 26, fontWeight: 700 }}>{supplement.name}</h1>
+                <p style={{ margin: "2px 0 0", fontSize: 14, color: "#999" }}>{supplement.brand} · {supplement.form} · {supplement.dose}</p>
+              </div>
+            </div>
+
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 20 }}>
+              {supplement.nsfCertified && <Badge color="#007AFF">NSF Certified</Badge>}
+              {supplement.thirdPartyTested && <Badge color="#34C759">3rd Party Tested</Badge>}
+              {supplement.gmpFacility && <Badge color="#8B5CF6">GMP Facility</Badge>}
+              {supplement.vegan && <Badge color="#10B981">Vegan</Badge>}
+              {supplement.glutenFree && <Badge color="#FF9500">Gluten Free</Badge>}
+            </div>
+
+            {/* Quick Stats */}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12 }}>
+              {[
+                { label: "Per Day", value: `$${supplement.perDay.toFixed(2)}` },
+                { label: "Supply", value: `${supplement.daysSupply} days` },
+                { label: "Serving", value: supplement.servingSize },
+                { label: "Price", value: `$${supplement.price}` },
+              ].map((s, i) => (
+                <div key={i} style={{ background: "#fafaf8", borderRadius: 14, padding: "12px 14px" }}>
+                  <div style={{ fontSize: 11, color: "#bbb", marginBottom: 4 }}>{s.label}</div>
+                  <div style={{ fontSize: 16, fontWeight: 700 }}>{s.value}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Right: Visual */}
+          <div style={{
+            width: 280, background: `linear-gradient(135deg, ${supplement.color}08, ${supplement.color}04)`,
+            display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
+            padding: 32, position: "relative",
+          }}>
+            <div style={{ fontSize: 80, marginBottom: 16 }}>{supplement.icon}</div>
+            <div style={{ textAlign: "center" }}>
+              <div style={{ fontSize: 42, fontWeight: 800, color: supplement.color }}>{supplement.dose}</div>
+              <div style={{ fontSize: 13, color: "#999", marginTop: 4 }}>daily dose</div>
+            </div>
+            <div style={{
+              position: "absolute", bottom: 20, left: 20, right: 20,
+              padding: "10px 14px", borderRadius: 12,
+              background: "rgba(255,255,255,0.8)", backdropFilter: "blur(8px)",
+              fontSize: 12, color: "#666", textAlign: "center", lineHeight: 1.4,
+            }}>
+              Best taken in the <strong>evening</strong>, 1 hour before bed
+            </div>
+          </div>
+        </div>
+      </Card>
+
+      {/* Tab Navigation */}
+      <div style={{ display: "flex", gap: 4, background: "#fff", borderRadius: 14, padding: 4, boxShadow: "0 1px 4px rgba(0,0,0,0.04)", marginBottom: 24, width: "fit-content" }}>
+        {["overview", "interactions", "research", "journal"].map(tab => (
+          <button key={tab} onClick={() => setActiveTab(tab)} style={{
+            padding: "8px 20px", borderRadius: 10, border: "none", cursor: "pointer", fontSize: 13, fontWeight: 600, textTransform: "capitalize",
+            background: activeTab === tab ? "#1a1a1a" : "transparent",
+            color: activeTab === tab ? "#fff" : "#999",
+            transition: "all 0.2s",
+          }}>{tab}</button>
+        ))}
+      </div>
+
+      {activeTab === "overview" && (
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
+          {/* Nutrition Facts */}
+          <Card>
+            <h3 style={{ margin: "0 0 18px", fontSize: 18, fontWeight: 700 }}>Supplement Facts</h3>
+            <div style={{ borderTop: "8px solid #1a1a1a", borderBottom: "3px solid #1a1a1a", padding: "12px 0" }}>
+              <div style={{ fontSize: 12, color: "#999", marginBottom: 8 }}>Serving Size: {supplement.servingSize}</div>
+              <div style={{ borderTop: "1px solid #eee", marginBottom: 4 }} />
+              {nutrients.map((n, i) => (
+                <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid #f5f5f2" }}>
+                  <div>
+                    <span style={{ fontSize: 14, fontWeight: 600 }}>{n.name}</span>
+                    <span style={{ fontSize: 13, color: "#999", marginLeft: 8 }}>{n.amount}</span>
+                  </div>
+                  <span style={{ fontSize: 13, fontWeight: 600, color: supplement.color }}>{n.rda} DV</span>
+                </div>
+              ))}
+            </div>
+            {/* Absorption Tips */}
+            <div style={{ marginTop: 20 }}>
+              <h4 style={{ margin: "0 0 12px", fontSize: 14, fontWeight: 700, color: "#666" }}>Absorption Tips</h4>
+              {[
+                "Glycinate form is well-absorbed and gentle on the stomach",
+                "Take with water — no food requirement for this form",
+                "Evening dosing supports sleep quality",
+                "Separate from high-dose calcium and zinc by 2+ hours",
+              ].map((tip, i) => (
+                <div key={i} style={{ display: "flex", gap: 10, padding: "6px 0", alignItems: "flex-start" }}>
+                  <span style={{ color: "#34C759", fontSize: 14, marginTop: 1 }}>✓</span>
+                  <span style={{ fontSize: 13, color: "#666", lineHeight: 1.5 }}>{tip}</span>
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          {/* At a Glance */}
+          <Card>
+            <h3 style={{ margin: "0 0 18px", fontSize: 18, fontWeight: 700 }}>Why Magnesium?</h3>
+            <p style={{ fontSize: 14, color: "#555", lineHeight: 1.7, margin: "0 0 20px" }}>
+              Magnesium is involved in over 300 enzymatic reactions in the body. Most adults don't get enough from diet alone — especially those who exercise, experience stress, or have poor sleep.
+            </p>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+              {[
+                { icon: "🌙", label: "Sleep Quality", desc: "Regulates melatonin and calms the nervous system" },
+                { icon: "💪", label: "Muscle Function", desc: "Prevents cramps and supports recovery" },
+                { icon: "🧠", label: "Brain Health", desc: "Supports cognitive function and mood" },
+                { icon: "❤️", label: "Heart Health", desc: "Helps maintain healthy blood pressure" },
+              ].map((b, i) => (
+                <div key={i} style={{ background: "#fafaf8", borderRadius: 16, padding: 16 }}>
+                  <div style={{ fontSize: 24, marginBottom: 8 }}>{b.icon}</div>
+                  <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 4 }}>{b.label}</div>
+                  <div style={{ fontSize: 12, color: "#999", lineHeight: 1.4 }}>{b.desc}</div>
+                </div>
+              ))}
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {activeTab === "interactions" && (
+        <Card>
+          <h3 style={{ margin: "0 0 8px", fontSize: 20, fontWeight: 700 }}>Stack Interactions</h3>
+          <p style={{ margin: "0 0 24px", fontSize: 14, color: "#999" }}>How this supplement works with the rest of your stack</p>
+
+          {/* Visual Interaction Map */}
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 48, marginBottom: 32, padding: "20px 0" }}>
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
+              <div style={{ width: 70, height: 70, borderRadius: 20, background: `${supplement.color}12`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 34, border: `2px solid ${supplement.color}30` }}>{supplement.icon}</div>
+              <span style={{ fontSize: 12, fontWeight: 700 }}>Magnesium</span>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {interactions.map((int, i) => {
+                const lineColor = int.severity === "positive" ? "#34C759" : int.severity === "caution" ? "#FF9500" : "#ddd";
+                return (
+                  <div key={i} style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                    <div style={{ width: 80, height: 2, background: lineColor, position: "relative" }}>
+                      <div style={{ position: "absolute", top: -8, left: "50%", transform: "translateX(-50%)", fontSize: 14 }}>
+                        {int.severity === "positive" ? "✦" : int.severity === "caution" ? "⚠" : "·"}
+                      </div>
+                    </div>
+                    <div style={{ width: 44, height: 44, borderRadius: 12, background: "#fafaf8", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20, border: `1.5px solid ${lineColor}40` }}>{int.icon}</div>
+                    <span style={{ fontSize: 13, fontWeight: 600, minWidth: 90 }}>{int.supp}</span>
+                    <Badge color={int.severity === "positive" ? "#34C759" : int.severity === "caution" ? "#FF9500" : "#999"}>{int.type}</Badge>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Detailed Interactions */}
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            {interactions.map((int, i) => (
+              <div key={i} onClick={() => setExpandedInteraction(expandedInteraction === i ? null : i)}
+                style={{
+                  padding: "16px 18px", borderRadius: 16, cursor: "pointer",
+                  background: int.severity === "positive" ? "#f0faf2" : int.severity === "caution" ? "#fffbf0" : "#fafaf8",
+                  border: `1.5px solid ${int.severity === "positive" ? "#34C75920" : int.severity === "caution" ? "#FF950020" : "#eee"}`,
+                }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                  <span style={{ fontSize: 22 }}>{int.icon}</span>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: 14, fontWeight: 600 }}>{int.supp}</div>
+                    <div style={{ fontSize: 12, color: "#999" }}>{int.type}</div>
+                  </div>
+                  <span style={{ fontSize: 18, color: "#ccc", transform: expandedInteraction === i ? "rotate(180deg)" : "none", transition: "transform 0.2s" }}>▾</span>
+                </div>
+                {expandedInteraction === i && (
+                  <p style={{ margin: "12px 0 0", fontSize: 13, color: "#555", lineHeight: 1.6, paddingLeft: 34 }}>{int.desc}</p>
+                )}
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {activeTab === "research" && (
+        <Card>
+          <h3 style={{ margin: "0 0 8px", fontSize: 20, fontWeight: 700 }}>Research Highlights</h3>
+          <p style={{ margin: "0 0 24px", fontSize: 14, color: "#999" }}>Key findings related to this supplement</p>
+          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            {research.map((r, i) => (
+              <div key={i} style={{ padding: 20, borderRadius: 18, background: "#fafaf8", border: "1.5px solid #f0efe9" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+                  <span style={{ fontSize: 16 }}>📄</span>
+                  <span style={{ fontSize: 15, fontWeight: 700 }}>{r.title}</span>
+                </div>
+                <div style={{ fontSize: 12, color: "#007AFF", fontWeight: 600, marginBottom: 8 }}>{r.source}</div>
+                <p style={{ margin: 0, fontSize: 13, color: "#555", lineHeight: 1.6 }}>{r.finding}</p>
+              </div>
+            ))}
+          </div>
+          <div style={{ marginTop: 20, padding: "14px 18px", borderRadius: 14, background: "#FFF8E7", border: "1.5px solid #FFE4A0" }}>
+            <p style={{ margin: 0, fontSize: 12, color: "#866A20", lineHeight: 1.5 }}>
+              <strong>Note:</strong> Research summaries are for informational purposes only. Always consult a healthcare professional before making changes to your supplement routine.
+            </p>
+          </div>
+        </Card>
+      )}
+
+      {activeTab === "journal" && (
+        <Card>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+            <div>
+              <h3 style={{ margin: 0, fontSize: 20, fontWeight: 700 }}>Personal Journal</h3>
+              <p style={{ margin: "2px 0 0", fontSize: 14, color: "#999" }}>Your notes and changes over time</p>
+            </div>
+            <button style={{ padding: "8px 18px", borderRadius: 10, border: "none", background: "#1a1a1a", color: "#fff", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>+ Add Note</button>
+          </div>
+          <div style={{ position: "relative", paddingLeft: 24 }}>
+            <div style={{ position: "absolute", left: 7, top: 8, bottom: 8, width: 2, background: "#f0efe9" }} />
+            {timeline.map((t, i) => (
+              <div key={i} style={{ position: "relative", paddingBottom: 24 }}>
+                <div style={{ position: "absolute", left: -20, top: 6, width: 12, height: 12, borderRadius: "50%", background: supplement.color, border: "3px solid #fff", boxShadow: "0 0 0 1px #f0efe9" }} />
+                <div style={{ fontSize: 12, color: "#999", fontWeight: 600, marginBottom: 6 }}>{t.date}</div>
+                <div style={{ padding: "14px 18px", borderRadius: 14, background: "#fafaf8", border: "1.5px solid #f0efe9", fontSize: 14, color: "#444", lineHeight: 1.5 }}>{t.note}</div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+}
+
+
+  ReactDOM.render(<App />, document.getElementById("root"));
+  </script>
+</body>
+</html>

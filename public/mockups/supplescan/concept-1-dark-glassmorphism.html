@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SuppleScan — Dark Glassmorphism</title>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Serif+Display&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+JP:wght@200;300;400;500&family=Noto+Sans+JP:wght@100;300;400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    #root { min-height: 100vh; }
+    .back-link {
+      position: fixed; top: 16px; left: 16px; z-index: 9999;
+      padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer;
+      font-size: 13px; font-weight: 500; font-family: inherit;
+      background: rgba(0,0,0,0.6); color: #fff;
+      backdrop-filter: blur(8px); text-decoration: none;
+      transition: background 0.2s;
+    }
+    .back-link:hover { background: rgba(0,0,0,0.8); }
+  </style>
+</head>
+<body>
+  <a href="/" class="back-link">&larr; Gallery</a>
+  <div id="root"></div>
+  <script type="text/babel">
+  const { useState, useEffect, useRef, useCallback, useMemo } = React;
+
+const supplements = [
+  { id: 1, name: "Vitamin D3", brand: "Thorne", dose: "5000 IU", time: "Morning", color: "#F59E0B", icon: "☀️", category: "Vitamin" },
+  { id: 2, name: "Omega-3 Fish Oil", brand: "Nordic Naturals", dose: "1200mg", time: "Morning", color: "#3B82F6", icon: "🐟", category: "Essential Fat" },
+  { id: 3, name: "Magnesium Glycinate", brand: "NOW Foods", dose: "400mg", time: "Evening", color: "#8B5CF6", icon: "⚡", category: "Mineral" },
+  { id: 4, name: "Zinc Picolinate", brand: "Thorne", dose: "30mg", time: "Morning", color: "#10B981", icon: "🛡️", category: "Mineral" },
+  { id: 5, name: "Ashwagandha KSM-66", brand: "Jarrow", dose: "600mg", time: "Evening", color: "#EC4899", icon: "🌿", category: "Adaptogen" },
+  { id: 6, name: "B-Complex", brand: "Pure Encapsulations", dose: "1 cap", time: "Morning", color: "#F97316", icon: "🔋", category: "Vitamin" },
+  { id: 7, name: "Probiotics 50B", brand: "Seed", dose: "2 caps", time: "Morning", color: "#06B6D4", icon: "🦠", category: "Gut Health" },
+  { id: 8, name: "Creatine Monohydrate", brand: "Creapure", dose: "5g", time: "Anytime", color: "#EF4444", icon: "💪", category: "Performance" },
+];
+
+const nutrientProfile = [
+  { name: "Vitamin D", amount: 5000, unit: "IU", rda: 600, pct: 833 },
+  { name: "EPA+DHA", amount: 1200, unit: "mg", rda: 500, pct: 240 },
+  { name: "Magnesium", amount: 400, unit: "mg", rda: 420, pct: 95 },
+  { name: "Zinc", amount: 30, unit: "mg", rda: 11, pct: 273 },
+  { name: "Vitamin B12", amount: 1000, unit: "mcg", rda: 2.4, pct: 41667 },
+  { name: "Vitamin B6", amount: 50, unit: "mg", rda: 1.7, pct: 2941 },
+  { name: "Folate", amount: 800, unit: "mcg", rda: 400, pct: 200 },
+];
+
+const weeklyAdherence = [
+  { day: "Mon", pct: 100 }, { day: "Tue", pct: 88 }, { day: "Wed", pct: 100 },
+  { day: "Thu", pct: 75 }, { day: "Fri", pct: 100 }, { day: "Sat", pct: 63 }, { day: "Sun", pct: 88 },
+];
+
+const GlassCard = ({ children, className = "", style = {} }) => (
+  <div
+    className={className}
+    style={{
+      background: "rgba(255,255,255,0.05)",
+      backdropFilter: "blur(20px)",
+      WebkitBackdropFilter: "blur(20px)",
+      border: "1px solid rgba(255,255,255,0.08)",
+      borderRadius: 20,
+      padding: 24,
+      ...style,
+    }}
+  >
+    {children}
+  </div>
+);
+
+const RingChart = ({ pct, color, size = 80, strokeWidth = 6 }) => {
+  const r = (size - strokeWidth) / 2;
+  const circ = 2 * Math.PI * r;
+  const capped = Math.min(pct, 100);
+  return (
+    <svg width={size} height={size} style={{ transform: "rotate(-90deg)" }}>
+      <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth={strokeWidth} />
+      <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={color} strokeWidth={strokeWidth}
+        strokeDasharray={circ} strokeDashoffset={circ - (capped / 100) * circ}
+        strokeLinecap="round" style={{ transition: "stroke-dashoffset 1s ease" }} />
+    </svg>
+  );
+};
+
+export default function App() {
+  const [selectedSupplement, setSelectedSupplement] = useState(null);
+  const [view, setView] = useState("dashboard");
+  const [scanPulse, setScanPulse] = useState(false);
+
+  const totalSupps = supplements.length;
+  const morningCount = supplements.filter(s => s.time === "Morning").length;
+  const eveningCount = supplements.filter(s => s.time === "Evening").length;
+
+  return (
+    <div style={{
+      minHeight: "100vh",
+      background: "linear-gradient(145deg, #0a0a1a 0%, #0f1629 40%, #141428 100%)",
+      color: "#fff",
+      fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
+      padding: "24px",
+      position: "relative",
+      overflow: "hidden",
+    }}>
+      {/* Ambient glow orbs */}
+      <div style={{ position: "fixed", top: -200, right: -200, width: 500, height: 500, borderRadius: "50%", background: "radial-gradient(circle, rgba(139,92,246,0.12) 0%, transparent 70%)", pointerEvents: "none" }} />
+      <div style={{ position: "fixed", bottom: -150, left: -150, width: 400, height: 400, borderRadius: "50%", background: "radial-gradient(circle, rgba(59,130,246,0.08) 0%, transparent 70%)", pointerEvents: "none" }} />
+
+      {/* Header */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 32, position: "relative", zIndex: 1 }}>
+        <div>
+          <div style={{ fontSize: 13, color: "rgba(255,255,255,0.4)", letterSpacing: 2, textTransform: "uppercase", marginBottom: 4 }}>SuppleScan</div>
+          <h1 style={{ fontSize: 28, fontWeight: 700, margin: 0, background: "linear-gradient(135deg, #fff 30%, rgba(139,92,246,0.8))", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>
+            Your Stack Dashboard
+          </h1>
+          <p style={{ color: "rgba(255,255,255,0.4)", fontSize: 14, margin: "4px 0 0" }}>Tuesday, March 10, 2026</p>
+        </div>
+        <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+          {["dashboard", "nutrients", "scan"].map(v => (
+            <button key={v} onClick={() => { setView(v); if(v === "scan") setScanPulse(true); }}
+              style={{
+                padding: "10px 20px", borderRadius: 12, border: "none", cursor: "pointer", fontSize: 13, fontWeight: 600, letterSpacing: 0.5, textTransform: "capitalize",
+                background: view === v ? "linear-gradient(135deg, #8B5CF6, #6366F1)" : "rgba(255,255,255,0.06)",
+                color: view === v ? "#fff" : "rgba(255,255,255,0.5)",
+                transition: "all 0.3s ease",
+              }}>{v === "scan" ? "📷 Scan" : v}</button>
+          ))}
+        </div>
+      </div>
+
+      {view === "dashboard" && (
+        <div style={{ position: "relative", zIndex: 1 }}>
+          {/* Top Stats Row */}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 16, marginBottom: 24 }}>
+            {[
+              { label: "Active Supplements", value: totalSupps, sub: "in your stack", accent: "#8B5CF6" },
+              { label: "Morning Routine", value: morningCount, sub: "supplements", accent: "#F59E0B" },
+              { label: "Evening Routine", value: eveningCount, sub: "supplements", accent: "#6366F1" },
+              { label: "Weekly Adherence", value: "88%", sub: "avg this week", accent: "#10B981" },
+            ].map((stat, i) => (
+              <GlassCard key={i}>
+                <div style={{ fontSize: 12, color: "rgba(255,255,255,0.4)", textTransform: "uppercase", letterSpacing: 1.5, marginBottom: 12 }}>{stat.label}</div>
+                <div style={{ fontSize: 36, fontWeight: 700, color: stat.accent, lineHeight: 1 }}>{stat.value}</div>
+                <div style={{ fontSize: 13, color: "rgba(255,255,255,0.3)", marginTop: 6 }}>{stat.sub}</div>
+              </GlassCard>
+            ))}
+          </div>
+
+          {/* Main Content Grid */}
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
+            {/* Supplement Stack */}
+            <GlassCard>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+                <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>Your Stack</h2>
+                <span style={{ fontSize: 12, color: "rgba(255,255,255,0.3)" }}>{totalSupps} items</span>
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                {supplements.map(s => (
+                  <div key={s.id} onClick={() => setSelectedSupplement(selectedSupplement?.id === s.id ? null : s)}
+                    style={{
+                      display: "flex", alignItems: "center", gap: 14, padding: "14px 16px", borderRadius: 14, cursor: "pointer",
+                      background: selectedSupplement?.id === s.id ? `linear-gradient(135deg, ${s.color}15, ${s.color}08)` : "rgba(255,255,255,0.02)",
+                      border: selectedSupplement?.id === s.id ? `1px solid ${s.color}40` : "1px solid transparent",
+                      transition: "all 0.3s ease",
+                    }}>
+                    <div style={{ width: 44, height: 44, borderRadius: 12, background: `${s.color}18`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20 }}>{s.icon}</div>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontSize: 14, fontWeight: 600 }}>{s.name}</div>
+                      <div style={{ fontSize: 12, color: "rgba(255,255,255,0.35)" }}>{s.brand} · {s.dose}</div>
+                    </div>
+                    <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
+                      <span style={{ fontSize: 11, padding: "3px 10px", borderRadius: 20, background: `${s.color}18`, color: s.color, fontWeight: 600 }}>{s.time}</span>
+                      <span style={{ fontSize: 10, color: "rgba(255,255,255,0.25)", marginTop: 4 }}>{s.category}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </GlassCard>
+
+            {/* Right Column */}
+            <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+              {/* Nutrient Rings */}
+              <GlassCard>
+                <h2 style={{ margin: "0 0 20px", fontSize: 18, fontWeight: 600 }}>Daily Nutrient Coverage</h2>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 16 }}>
+                  {nutrientProfile.slice(0, 4).map((n, i) => {
+                    const colors = ["#F59E0B", "#3B82F6", "#8B5CF6", "#10B981"];
+                    return (
+                      <div key={i} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
+                        <div style={{ position: "relative" }}>
+                          <RingChart pct={Math.min(n.pct, 100)} color={colors[i]} />
+                          <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%,-50%) rotate(0deg)", fontSize: 13, fontWeight: 700 }}>
+                            {n.pct > 999 ? "✓" : `${n.pct}%`}
+                          </div>
+                        </div>
+                        <div style={{ textAlign: "center" }}>
+                          <div style={{ fontSize: 12, fontWeight: 600 }}>{n.name}</div>
+                          <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)" }}>{n.amount}{n.unit}</div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </GlassCard>
+
+              {/* Weekly Adherence */}
+              <GlassCard>
+                <h2 style={{ margin: "0 0 20px", fontSize: 18, fontWeight: 600 }}>Weekly Adherence</h2>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", height: 120, gap: 8 }}>
+                  {weeklyAdherence.map((d, i) => (
+                    <div key={i} style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: 1, gap: 8 }}>
+                      <div style={{ fontSize: 11, fontWeight: 600, color: d.pct === 100 ? "#10B981" : "rgba(255,255,255,0.5)" }}>{d.pct}%</div>
+                      <div style={{
+                        width: "100%", borderRadius: 8,
+                        height: `${d.pct}%`,
+                        background: d.pct === 100 ? "linear-gradient(180deg, #10B981, #059669)" : `linear-gradient(180deg, rgba(139,92,246,${d.pct/100}), rgba(99,102,241,${d.pct/150}))`,
+                        transition: "height 1s ease",
+                        minHeight: 4,
+                      }} />
+                      <div style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", fontWeight: 500 }}>{d.day}</div>
+                    </div>
+                  ))}
+                </div>
+              </GlassCard>
+
+              {/* Monthly Spend */}
+              <GlassCard>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <div>
+                    <h2 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>Monthly Cost</h2>
+                    <p style={{ color: "rgba(255,255,255,0.35)", fontSize: 13, margin: "4px 0 0" }}>Estimated spend on stack</p>
+                  </div>
+                  <div style={{ textAlign: "right" }}>
+                    <div style={{ fontSize: 32, fontWeight: 700, background: "linear-gradient(135deg, #10B981, #06B6D4)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>$127</div>
+                    <div style={{ fontSize: 12, color: "#10B981" }}>↓ 8% vs last month</div>
+                  </div>
+                </div>
+              </GlassCard>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {view === "nutrients" && (
+        <div style={{ position: "relative", zIndex: 1 }}>
+          <GlassCard>
+            <h2 style={{ margin: "0 0 24px", fontSize: 20, fontWeight: 600 }}>Full Nutrient Profile</h2>
+            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+              {nutrientProfile.map((n, i) => {
+                const barPct = Math.min(n.pct, 100);
+                const colors = ["#F59E0B", "#3B82F6", "#8B5CF6", "#10B981", "#EC4899", "#F97316", "#06B6D4"];
+                const over = n.pct > 300;
+                return (
+                  <div key={i}>
+                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
+                      <div>
+                        <span style={{ fontWeight: 600, fontSize: 14 }}>{n.name}</span>
+                        <span style={{ color: "rgba(255,255,255,0.35)", fontSize: 13, marginLeft: 8 }}>{n.amount} {n.unit}</span>
+                      </div>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                        <span style={{ fontSize: 12, color: "rgba(255,255,255,0.35)" }}>RDA: {n.rda}{n.unit}</span>
+                        <span style={{
+                          fontSize: 12, fontWeight: 700, padding: "2px 10px", borderRadius: 20,
+                          background: over ? "rgba(245,158,11,0.15)" : n.pct >= 80 ? "rgba(16,185,129,0.15)" : "rgba(239,68,68,0.15)",
+                          color: over ? "#F59E0B" : n.pct >= 80 ? "#10B981" : "#EF4444",
+                        }}>{n.pct}% RDA</span>
+                      </div>
+                    </div>
+                    <div style={{ height: 8, borderRadius: 4, background: "rgba(255,255,255,0.06)", overflow: "hidden" }}>
+                      <div style={{
+                        height: "100%", borderRadius: 4, width: `${barPct}%`,
+                        background: `linear-gradient(90deg, ${colors[i % colors.length]}, ${colors[(i+1) % colors.length]})`,
+                        transition: "width 1s ease",
+                      }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </GlassCard>
+
+          {/* Category Breakdown */}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16, marginTop: 20 }}>
+            {["Vitamin", "Mineral", "Adaptogen", "Essential Fat", "Gut Health", "Performance"].map((cat, i) => {
+              const count = supplements.filter(s => s.category === cat).length;
+              const colors = ["#F59E0B", "#8B5CF6", "#EC4899", "#3B82F6", "#06B6D4", "#EF4444"];
+              return (
+                <GlassCard key={i} style={{ padding: 18 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <div>
+                      <div style={{ fontSize: 13, fontWeight: 600, color: colors[i] }}>{cat}</div>
+                      <div style={{ fontSize: 24, fontWeight: 700, marginTop: 4 }}>{count}</div>
+                    </div>
+                    <div style={{ width: 40, height: 40, borderRadius: 10, background: `${colors[i]}15`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18 }}>
+                      {["💊", "⚡", "🌿", "🐟", "🦠", "💪"][i]}
+                    </div>
+                  </div>
+                </GlassCard>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {view === "scan" && (
+        <div style={{ position: "relative", zIndex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "60vh" }}>
+          <GlassCard style={{ maxWidth: 500, width: "100%", textAlign: "center", padding: 48 }}>
+            {/* Scanning Animation */}
+            <div style={{ position: "relative", width: 200, height: 200, margin: "0 auto 32px" }}>
+              <div style={{
+                width: 200, height: 200, borderRadius: "50%",
+                background: "linear-gradient(135deg, rgba(139,92,246,0.15), rgba(99,102,241,0.08))",
+                display: "flex", alignItems: "center", justifyContent: "center",
+                animation: scanPulse ? "pulse 2s ease-in-out infinite" : "none",
+              }}>
+                <div style={{
+                  width: 140, height: 140, borderRadius: "50%",
+                  background: "linear-gradient(135deg, rgba(139,92,246,0.2), rgba(99,102,241,0.12))",
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                }}>
+                  <div style={{ fontSize: 56 }}>📷</div>
+                </div>
+              </div>
+              <div style={{
+                position: "absolute", top: -4, left: -4, right: -4, bottom: -4,
+                borderRadius: "50%", border: "2px dashed rgba(139,92,246,0.3)",
+                animation: "spin 8s linear infinite",
+              }} />
+            </div>
+
+            <h2 style={{ fontSize: 22, fontWeight: 700, margin: "0 0 12px" }}>Scan Your Supplement</h2>
+            <p style={{ color: "rgba(255,255,255,0.4)", fontSize: 14, maxWidth: 360, margin: "0 auto 28px", lineHeight: 1.6 }}>
+              Point your camera at the supplement label. AI will extract all nutritional details and add it to your stack automatically.
+            </p>
+
+            <button onClick={() => setScanPulse(!scanPulse)} style={{
+              padding: "14px 40px", borderRadius: 14, border: "none", cursor: "pointer",
+              background: "linear-gradient(135deg, #8B5CF6, #6366F1)", color: "#fff",
+              fontSize: 15, fontWeight: 600, letterSpacing: 0.5,
+              boxShadow: "0 8px 32px rgba(139,92,246,0.3)",
+            }}>
+              {scanPulse ? "Scanning..." : "Start Scan"}
+            </button>
+
+            <div style={{ display: "flex", justifyContent: "center", gap: 32, marginTop: 32 }}>
+              {[
+                { icon: "🏷️", label: "Label Scan" },
+                { icon: "📊", label: "Barcode" },
+                { icon: "✍️", label: "Manual" },
+              ].map((m, i) => (
+                <div key={i} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, cursor: "pointer" }}>
+                  <div style={{ width: 48, height: 48, borderRadius: 12, background: "rgba(255,255,255,0.04)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22 }}>{m.icon}</div>
+                  <span style={{ fontSize: 11, color: "rgba(255,255,255,0.35)" }}>{m.label}</span>
+                </div>
+              ))}
+            </div>
+          </GlassCard>
+
+          <style>{`
+            @keyframes pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.05); opacity: 0.85; } }
+            @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+          `}</style>
+        </div>
+      )}
+    </div>
+  );
+}
+
+
+  ReactDOM.render(<App />, document.getElementById("root"));
+  </script>
+</body>
+</html>

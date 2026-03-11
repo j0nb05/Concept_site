@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SuppleScan — Personal Home</title>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Serif+Display&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+JP:wght@200;300;400;500&family=Noto+Sans+JP:wght@100;300;400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    #root { min-height: 100vh; }
+    .back-link {
+      position: fixed; top: 16px; left: 16px; z-index: 9999;
+      padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer;
+      font-size: 13px; font-weight: 500; font-family: inherit;
+      background: rgba(0,0,0,0.6); color: #fff;
+      backdrop-filter: blur(8px); text-decoration: none;
+      transition: background 0.2s;
+    }
+    .back-link:hover { background: rgba(0,0,0,0.8); }
+  </style>
+</head>
+<body>
+  <a href="/" class="back-link">&larr; Gallery</a>
+  <div id="root"></div>
+  <script type="text/babel">
+  const { useState, useEffect, useRef, useCallback, useMemo } = React;
+
+// Concept 2A: Personalized Home — warm, goal-driven, smart insights
+// Builds on Concept 2's approachable aesthetic but adds:
+// - Personalised greeting + avatar
+// - Health goal cards with progress
+// - AI "Coach" insight bubbles
+// - Time-aware contextual prompts
+// - Gentle nudges, not clinical data dumps
+
+const goals = [
+  { id: 1, label: "Better Sleep", icon: "🌙", progress: 72, color: "#6366F1", tip: "Your magnesium + ashwagandha combo is helping — sleep quality up 18% this month." },
+  { id: 2, label: "Immune Support", icon: "🛡️", progress: 91, color: "#34C759", tip: "Vitamin D + zinc levels are strong. Consider adding Vitamin C during cold season." },
+  { id: 3, label: "Energy & Focus", icon: "⚡", progress: 65, color: "#FF9500", tip: "B-Complex is covering basics. CoQ10 could complement your energy goal." },
+  { id: 4, label: "Joint Health", icon: "🦴", progress: 40, color: "#007AFF", tip: "Omega-3 helps, but adding collagen or glucosamine could improve coverage." },
+];
+
+const todaySupps = [
+  { id: 1, name: "Vitamin D3", dose: "5000 IU", icon: "☀️", time: "Morning", taken: true, note: "Take with fat for absorption" },
+  { id: 2, name: "Omega-3", dose: "1200mg", icon: "🐟", time: "Morning", taken: true, note: null },
+  { id: 3, name: "B-Complex", dose: "1 capsule", icon: "🔋", time: "Morning", taken: true, note: null },
+  { id: 4, name: "Zinc", dose: "30mg", icon: "🛡️", time: "Morning", taken: false, note: "Don't take with dairy" },
+  { id: 5, name: "Magnesium", dose: "400mg", icon: "⚡", time: "Evening", taken: false, note: "Helps with sleep — take 1hr before bed" },
+  { id: 6, name: "Ashwagandha", dose: "600mg", icon: "🌿", time: "Evening", taken: false, note: null },
+];
+
+const insights = [
+  { text: "You've been consistent with your morning stack for 14 days straight. That's building a real habit!", type: "celebrate" },
+  { text: "Your evening supplements are taken later than usual this week. Earlier timing may improve sleep quality.", type: "suggestion" },
+  { text: "Vitamin D absorption improves 32% when taken with a meal containing healthy fats.", type: "learn" },
+];
+
+const Card = ({ children, style = {} }) => (
+  <div style={{
+    background: "#fff", borderRadius: 22, padding: 24,
+    boxShadow: "0 1px 8px rgba(0,0,0,0.04), 0 0 1px rgba(0,0,0,0.08)",
+    ...style,
+  }}>{children}</div>
+);
+
+export default function App() {
+  const [suppList, setSuppList] = useState(todaySupps);
+  const [expandedGoal, setExpandedGoal] = useState(null);
+  const [insightIdx, setInsightIdx] = useState(0);
+  const hour = 9; // Simulated morning
+
+  const toggleTaken = (id) => setSuppList(p => p.map(s => s.id === id ? { ...s, taken: !s.taken } : s));
+  const takenCount = suppList.filter(s => s.taken).length;
+  const progress = Math.round((takenCount / suppList.length) * 100);
+  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const timeBlock = hour < 14 ? "Morning" : "Evening";
+
+  return (
+    <div style={{
+      minHeight: "100vh",
+      background: "linear-gradient(180deg, #FBF8F4 0%, #F7F5F0 50%, #FAFAF8 100%)",
+      fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      color: "#1a1a1a",
+      maxWidth: 1200,
+      margin: "0 auto",
+      padding: "28px 24px",
+    }}>
+      {/* Greeting Header */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 28 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+          <div style={{
+            width: 52, height: 52, borderRadius: 16, overflow: "hidden",
+            background: "linear-gradient(135deg, #E8D5B7, #D4B896)",
+            display: "flex", alignItems: "center", justifyContent: "center",
+            fontSize: 26, boxShadow: "0 2px 8px rgba(0,0,0,0.08)",
+          }}>👤</div>
+          <div>
+            <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700 }}>{greeting}, Sarah</h1>
+            <p style={{ margin: "2px 0 0", fontSize: 14, color: "#999" }}>
+              {takenCount === suppList.length
+                ? "All done for today! Great work. ✨"
+                : `${suppList.length - takenCount} supplements left for today`}
+            </p>
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: 10 }}>
+          <button style={{ width: 44, height: 44, borderRadius: 14, border: "1px solid #eee", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20, cursor: "pointer", boxShadow: "0 1px 4px rgba(0,0,0,0.04)" }}>📷</button>
+          <button style={{ width: 44, height: 44, borderRadius: 14, border: "1px solid #eee", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, cursor: "pointer", boxShadow: "0 1px 4px rgba(0,0,0,0.04)" }}>⚙️</button>
+        </div>
+      </div>
+
+      {/* AI Coach Insight Carousel */}
+      <Card style={{ marginBottom: 20, background: "linear-gradient(135deg, #1a1a1a, #2a2a35)", color: "#fff", padding: 20 }}>
+        <div style={{ display: "flex", alignItems: "flex-start", gap: 14 }}>
+          <div style={{
+            width: 40, height: 40, borderRadius: 12, flexShrink: 0,
+            background: insights[insightIdx].type === "celebrate" ? "linear-gradient(135deg, #FFD60A, #FF9500)"
+              : insights[insightIdx].type === "suggestion" ? "linear-gradient(135deg, #6366F1, #818CF8)"
+              : "linear-gradient(135deg, #34C759, #30D158)",
+            display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18,
+          }}>{insights[insightIdx].type === "celebrate" ? "🎉" : insights[insightIdx].type === "suggestion" ? "💡" : "📚"}</div>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontSize: 10, color: "rgba(255,255,255,0.4)", letterSpacing: 1.5, textTransform: "uppercase", marginBottom: 6 }}>
+              {insights[insightIdx].type === "celebrate" ? "Nice work" : insights[insightIdx].type === "suggestion" ? "Smart tip" : "Did you know?"}
+            </div>
+            <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: "rgba(255,255,255,0.85)" }}>{insights[insightIdx].text}</p>
+          </div>
+          <div style={{ display: "flex", gap: 6, alignSelf: "center" }}>
+            {insights.map((_, i) => (
+              <div key={i} onClick={() => setInsightIdx(i)} style={{
+                width: i === insightIdx ? 20 : 6, height: 6, borderRadius: 3, cursor: "pointer",
+                background: i === insightIdx ? "#fff" : "rgba(255,255,255,0.2)",
+                transition: "all 0.3s",
+              }} />
+            ))}
+          </div>
+        </div>
+      </Card>
+
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
+        {/* Today's Stack */}
+        <Card>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+            <div>
+              <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>Today's Stack</h2>
+              <p style={{ margin: "2px 0 0", fontSize: 13, color: "#bbb" }}>Tap to mark as taken</p>
+            </div>
+            <div style={{ position: "relative", width: 56, height: 56 }}>
+              <svg width="56" height="56" style={{ transform: "rotate(-90deg)" }}>
+                <circle cx="28" cy="28" r="24" fill="none" stroke="#f0efe9" strokeWidth="5" />
+                <circle cx="28" cy="28" r="24" fill="none" stroke={progress === 100 ? "#34C759" : "#007AFF"} strokeWidth="5"
+                  strokeDasharray={2 * Math.PI * 24} strokeDashoffset={2 * Math.PI * 24 * (1 - progress / 100)}
+                  strokeLinecap="round" style={{ transition: "stroke-dashoffset 0.5s ease" }} />
+              </svg>
+              <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%,-50%)", fontSize: 13, fontWeight: 700 }}>{progress}%</div>
+            </div>
+          </div>
+
+          {/* Time Blocks */}
+          {["Morning", "Evening"].map(block => {
+            const items = suppList.filter(s => s.time === block);
+            const isNow = block === timeBlock;
+            return (
+              <div key={block} style={{ marginBottom: 16 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+                  <div style={{
+                    fontSize: 10, fontWeight: 700, letterSpacing: 1.5, textTransform: "uppercase",
+                    color: isNow ? "#007AFF" : "#ccc",
+                  }}>{block === "Morning" ? "☀️" : "🌙"} {block}</div>
+                  {isNow && <span style={{ fontSize: 10, padding: "2px 8px", borderRadius: 10, background: "#007AFF10", color: "#007AFF", fontWeight: 600 }}>Now</span>}
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  {items.map(s => (
+                    <div key={s.id} onClick={() => toggleTaken(s.id)} style={{
+                      display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", borderRadius: 16, cursor: "pointer",
+                      background: s.taken ? "#f0faf2" : "#fafaf8",
+                      border: s.taken ? "1.5px solid #34C75925" : "1.5px solid #f0efe9",
+                      transition: "all 0.2s",
+                    }}>
+                      <div style={{
+                        width: 26, height: 26, borderRadius: 8,
+                        border: s.taken ? "none" : "2px solid #ddd",
+                        background: s.taken ? "#34C759" : "transparent",
+                        display: "flex", alignItems: "center", justifyContent: "center",
+                        color: "#fff", fontSize: 13, fontWeight: 700, transition: "all 0.2s",
+                      }}>{s.taken ? "✓" : ""}</div>
+                      <span style={{ fontSize: 18 }}>{s.icon}</span>
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontSize: 14, fontWeight: 600 }}>{s.name}</div>
+                        <div style={{ fontSize: 12, color: "#bbb" }}>{s.dose}</div>
+                      </div>
+                      {s.note && (
+                        <div style={{ fontSize: 11, color: "#999", maxWidth: 140, textAlign: "right", lineHeight: 1.3 }}>{s.note}</div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </Card>
+
+        {/* Right Column */}
+        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+          {/* Health Goals */}
+          <Card>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
+              <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>Your Health Goals</h2>
+              <button style={{ fontSize: 12, color: "#007AFF", background: "none", border: "none", cursor: "pointer", fontWeight: 600 }}>+ Add Goal</button>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {goals.map(g => (
+                <div key={g.id}>
+                  <div onClick={() => setExpandedGoal(expandedGoal === g.id ? null : g.id)}
+                    style={{
+                      display: "flex", alignItems: "center", gap: 14, padding: "14px 16px", borderRadius: 16, cursor: "pointer",
+                      background: expandedGoal === g.id ? `${g.color}08` : "#fafaf8",
+                      border: expandedGoal === g.id ? `1.5px solid ${g.color}20` : "1.5px solid #f0efe9",
+                      transition: "all 0.2s",
+                    }}>
+                    <div style={{ width: 42, height: 42, borderRadius: 12, background: `${g.color}10`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20 }}>{g.icon}</div>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontSize: 14, fontWeight: 600 }}>{g.label}</div>
+                      <div style={{ height: 5, borderRadius: 3, background: "#f0efe9", marginTop: 8, overflow: "hidden" }}>
+                        <div style={{ height: "100%", borderRadius: 3, width: `${g.progress}%`, background: g.color, transition: "width 0.5s" }} />
+                      </div>
+                    </div>
+                    <div style={{ fontSize: 14, fontWeight: 700, color: g.color }}>{g.progress}%</div>
+                  </div>
+                  {/* Expanded Coach Tip */}
+                  {expandedGoal === g.id && (
+                    <div style={{
+                      margin: "8px 0 0 0", padding: "14px 18px", borderRadius: 14,
+                      background: `${g.color}06`, borderLeft: `3px solid ${g.color}`,
+                      fontSize: 13, color: "#555", lineHeight: 1.6,
+                    }}>
+                      <span style={{ fontWeight: 600, color: g.color }}>Coach tip: </span>{g.tip}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          {/* Streak & Quick Stats */}
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            <Card style={{ padding: 20 }}>
+              <div style={{ fontSize: 12, color: "#999", marginBottom: 8 }}>Streak</div>
+              <div style={{ display: "flex", alignItems: "baseline", gap: 4 }}>
+                <span style={{ fontSize: 32, fontWeight: 800 }}>14</span>
+                <span style={{ fontSize: 14, color: "#999" }}>days</span>
+              </div>
+              <div style={{ display: "flex", gap: 3, marginTop: 10 }}>
+                {Array.from({ length: 7 }).map((_, i) => (
+                  <div key={i} style={{ flex: 1, height: 4, borderRadius: 2, background: i < 7 ? "#34C759" : "#f0efe9" }} />
+                ))}
+              </div>
+            </Card>
+            <Card style={{ padding: 20 }}>
+              <div style={{ fontSize: 12, color: "#999", marginBottom: 8 }}>This Month</div>
+              <div style={{ display: "flex", alignItems: "baseline", gap: 4 }}>
+                <span style={{ fontSize: 32, fontWeight: 800 }}>93%</span>
+              </div>
+              <div style={{ fontSize: 12, color: "#34C759", fontWeight: 600, marginTop: 6 }}>↑ 4% vs February</div>
+            </Card>
+          </div>
+
+          {/* Upcoming Reminder */}
+          <Card style={{ background: "linear-gradient(135deg, #6366F108, #818CF808)", border: "1.5px solid #6366F115", padding: 20 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <div style={{ width: 40, height: 40, borderRadius: 12, background: "#6366F112", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20 }}>🔔</div>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: 14, fontWeight: 600 }}>Evening reminder at 9:00 PM</div>
+                <div style={{ fontSize: 13, color: "#999" }}>Magnesium + Ashwagandha</div>
+              </div>
+              <div style={{ fontSize: 12, color: "#6366F1", fontWeight: 600 }}>Edit</div>
+            </div>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+  ReactDOM.render(<App />, document.getElementById("root"));
+  </script>
+</body>
+</html>

@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SuppleScan — Soft Clinical</title>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Serif+Display&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+JP:wght@200;300;400;500&family=Noto+Sans+JP:wght@100;300;400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    #root { min-height: 100vh; }
+    .back-link {
+      position: fixed; top: 16px; left: 16px; z-index: 9999;
+      padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer;
+      font-size: 13px; font-weight: 500; font-family: inherit;
+      background: rgba(0,0,0,0.6); color: #fff;
+      backdrop-filter: blur(8px); text-decoration: none;
+      transition: background 0.2s;
+    }
+    .back-link:hover { background: rgba(0,0,0,0.8); }
+  </style>
+</head>
+<body>
+  <a href="/" class="back-link">&larr; Gallery</a>
+  <div id="root"></div>
+  <script type="text/babel">
+  const { useState, useEffect, useRef, useCallback, useMemo } = React;
+
+// CONCEPT 5B — "Soft Clinical"
+// Medical-grade clarity meets human warmth. Accessibility-first.
+// Think: a really well-designed pharmacy experience, or One Medical's brand.
+// - Highly readable: large text, strong contrast, generous touch targets
+// - Colour is functional: green = taken, amber = attention, red = urgent
+// - Rounded but not bubbly — approachable without being childish
+// - A person of any age or tech literacy can use this immediately
+// - Information hierarchy is ruthlessly clear: what do I do next?
+// - Feels trustworthy, like a clinical tool that actually cares about you
+
+const supplements = [
+  { name: "Vitamin D3", dose: "5,000 IU", brand: "Thorne", time: "morning", taken: true, supply: 47, note: "Take with food containing fat" },
+  { name: "Omega-3", dose: "1,200 mg", brand: "Nordic Naturals", time: "morning", taken: true, supply: 12, note: "Reorder soon" },
+  { name: "B-Complex", dose: "1 capsule", brand: "Pure Encapsulations", time: "morning", taken: true, supply: 8, note: "Reorder this week" },
+  { name: "Zinc", dose: "30 mg", brand: "Thorne", time: "morning", taken: false, supply: 52, note: null },
+  { name: "Magnesium", dose: "400 mg", brand: "NOW Foods", time: "evening", taken: false, supply: 38, note: "Take 1 hour before bed" },
+  { name: "Ashwagandha", dose: "600 mg", brand: "Jarrow", time: "evening", taken: false, supply: 24, note: null },
+];
+
+const GREEN = "#1B873B";
+const GREEN_BG = "#F0FFF4";
+const GREEN_BORDER = "#C6F6D5";
+const AMBER = "#B7791F";
+const AMBER_BG = "#FFFFF0";
+const AMBER_BORDER = "#FEFCBF";
+const RED = "#C53030";
+const RED_BG = "#FFF5F5";
+const GRAY = "#718096";
+const BORDER = "#E2E8F0";
+const BG = "#F7FAFC";
+
+export default function App() {
+  const [suppList, setSuppList] = useState(supplements);
+  const [view, setView] = useState("today");
+
+  const toggle = (i) => setSuppList(p => p.map((s, idx) => idx === i ? {...s, taken: !s.taken} : s));
+  const taken = suppList.filter(s => s.taken).length;
+  const total = suppList.length;
+  const urgentRefills = suppList.filter(s => s.supply <= 14);
+
+  return (
+    <div style={{
+      minHeight: "100vh",
+      background: BG,
+      fontFamily: "'Inter', -apple-system, 'Segoe UI', sans-serif",
+      color: "#1A202C",
+      WebkitFontSmoothing: "antialiased",
+    }}>
+      <div style={{ maxWidth: 800, margin: "0 auto", padding: "32px 24px" }}>
+
+        {/* Header — clear, functional, warm */}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 28 }}>
+          <div>
+            <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, letterSpacing: -0.5 }}>SuppleScan</h1>
+            <p style={{ margin: "4px 0 0", fontSize: 14, color: GRAY }}>Tuesday, March 10, 2026</p>
+          </div>
+          <div style={{ display: "flex", gap: 2, background: "#fff", borderRadius: 10, padding: 3, border: `1px solid ${BORDER}` }}>
+            {["today", "nutrients", "refills"].map(v => (
+              <button key={v} onClick={() => setView(v)} style={{
+                padding: "8px 18px", borderRadius: 8, border: "none", cursor: "pointer",
+                fontSize: 13, fontWeight: 600, textTransform: "capitalize",
+                background: view === v ? "#1A202C" : "transparent",
+                color: view === v ? "#fff" : GRAY,
+              }}>{v}</button>
+            ))}
+          </div>
+        </div>
+
+        {view === "today" && (
+          <>
+            {/* Progress — large, obvious */}
+            <div style={{
+              background: "#fff", borderRadius: 14, border: `1px solid ${BORDER}`,
+              padding: "24px 28px", marginBottom: 20,
+            }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+                <div>
+                  <div style={{ fontSize: 15, fontWeight: 700 }}>Today's progress</div>
+                  <div style={{ fontSize: 13, color: GRAY, marginTop: 2 }}>
+                    {taken === total ? "All done for today" : `${total - taken} remaining`}
+                  </div>
+                </div>
+                <div style={{ fontSize: 32, fontWeight: 800, fontFeatureSettings: "'tnum'", color: taken === total ? GREEN : "#1A202C" }}>
+                  {taken}/{total}
+                </div>
+              </div>
+              {/* Progress bar — thick, accessible */}
+              <div style={{ height: 10, borderRadius: 5, background: "#EDF2F7", overflow: "hidden" }}>
+                <div style={{
+                  height: "100%", borderRadius: 5,
+                  width: `${(taken/total)*100}%`,
+                  background: taken === total ? GREEN : "#1A202C",
+                  transition: "width 0.4s ease, background 0.4s ease",
+                }} />
+              </div>
+            </div>
+
+            {/* Refill Alert — only if needed */}
+            {urgentRefills.length > 0 && (
+              <div style={{
+                background: urgentRefills.some(s => s.supply <= 8) ? RED_BG : AMBER_BG,
+                border: `1px solid ${urgentRefills.some(s => s.supply <= 8) ? "#FED7D7" : AMBER_BORDER}`,
+                borderRadius: 14, padding: "16px 20px", marginBottom: 20,
+                display: "flex", alignItems: "center", gap: 14,
+              }}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                  <path d="M12 9v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" stroke={urgentRefills.some(s => s.supply <= 8) ? RED : AMBER} strokeWidth="1.5" strokeLinecap="round"/>
+                </svg>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: urgentRefills.some(s => s.supply <= 8) ? RED : AMBER }}>
+                    {urgentRefills.length} supplement{urgentRefills.length > 1 ? "s" : ""} running low
+                  </div>
+                  <div style={{ fontSize: 12, color: GRAY, marginTop: 2 }}>
+                    {urgentRefills.map(s => `${s.name} (${s.supply}d)`).join(" · ")}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Supplement List — large touch targets, clear states */}
+            {["morning", "evening"].map(timeBlock => {
+              const items = suppList.filter(s => s.time === timeBlock);
+              return (
+                <div key={timeBlock} style={{ marginBottom: 24 }}>
+                  <div style={{
+                    fontSize: 11, fontWeight: 700, letterSpacing: 2, textTransform: "uppercase",
+                    color: GRAY, marginBottom: 10, paddingLeft: 4,
+                  }}>{timeBlock}</div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                    {items.map((s, i) => {
+                      const origIdx = suppList.findIndex(x => x.name === s.name);
+                      const urgent = s.supply <= 14;
+                      return (
+                        <div key={i} onClick={() => toggle(origIdx)} style={{
+                          display: "flex", alignItems: "center", gap: 16,
+                          padding: "18px 20px", borderRadius: 12, cursor: "pointer",
+                          background: s.taken ? GREEN_BG : "#fff",
+                          border: `1px solid ${s.taken ? GREEN_BORDER : BORDER}`,
+                          transition: "all 0.2s",
+                        }}>
+                          {/* Checkbox — large for accessibility */}
+                          <div style={{
+                            width: 28, height: 28, borderRadius: 8, flexShrink: 0,
+                            border: s.taken ? `2px solid ${GREEN}` : `2px solid #CBD5E0`,
+                            background: s.taken ? GREEN : "transparent",
+                            display: "flex", alignItems: "center", justifyContent: "center",
+                            transition: "all 0.2s",
+                          }}>
+                            {s.taken && <svg width="14" height="14" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" fill="none"/></svg>}
+                          </div>
+
+                          <div style={{ flex: 1, opacity: s.taken ? 0.5 : 1, transition: "opacity 0.3s" }}>
+                            <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 2 }}>
+                              <span style={{ fontSize: 15, fontWeight: 600 }}>{s.name}</span>
+                              <span style={{ fontSize: 13, color: GRAY }}>{s.dose}</span>
+                            </div>
+                            <div style={{ fontSize: 12, color: GRAY }}>{s.brand}</div>
+                          </div>
+
+                          {/* Status indicators — functional colour */}
+                          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4, flexShrink: 0 }}>
+                            {urgent && (
+                              <span style={{
+                                fontSize: 11, fontWeight: 600, padding: "2px 8px", borderRadius: 6,
+                                background: s.supply <= 8 ? RED_BG : AMBER_BG,
+                                color: s.supply <= 8 ? RED : AMBER,
+                                border: `1px solid ${s.supply <= 8 ? "#FED7D7" : AMBER_BORDER}`,
+                              }}>{s.supply}d left</span>
+                            )}
+                            {s.note && !urgent && (
+                              <span style={{ fontSize: 11, color: GRAY, maxWidth: 140, textAlign: "right" }}>{s.note}</span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+
+            {/* Add — clear action */}
+            <button style={{
+              width: "100%", padding: "16px", borderRadius: 12,
+              border: `2px dashed #CBD5E0`, background: "transparent",
+              cursor: "pointer", fontSize: 14, fontWeight: 600, color: GRAY,
+              display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
+            }}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 5v14m-7-7h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>
+              Add supplement
+            </button>
+
+            {/* Quick stats */}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12, marginTop: 24 }}>
+              {[
+                { label: "Streak", value: "14 days", detail: "Personal best: 32" },
+                { label: "Monthly cost", value: "$127", detail: "$4.23 per day" },
+                { label: "This month", value: "93%", detail: "Up from 85% in February" },
+              ].map((s, i) => (
+                <div key={i} style={{ background: "#fff", borderRadius: 12, border: `1px solid ${BORDER}`, padding: "18px 20px" }}>
+                  <div style={{ fontSize: 11, fontWeight: 600, color: GRAY, letterSpacing: 0.5, marginBottom: 8 }}>{s.label}</div>
+                  <div style={{ fontSize: 22, fontWeight: 700, fontFeatureSettings: "'tnum'", marginBottom: 4 }}>{s.value}</div>
+                  <div style={{ fontSize: 12, color: GRAY }}>{s.detail}</div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+
+        {view === "nutrients" && (
+          <div style={{ background: "#fff", borderRadius: 14, border: `1px solid ${BORDER}`, overflow: "hidden" }}>
+            <div style={{ padding: "20px 24px", borderBottom: `1px solid ${BORDER}` }}>
+              <div style={{ fontSize: 16, fontWeight: 700 }}>Daily nutrient coverage</div>
+              <div style={{ fontSize: 13, color: GRAY, marginTop: 2 }}>Percentage of Recommended Dietary Allowance</div>
+            </div>
+            {[
+              { name: "Vitamin D", pct: 833 }, { name: "EPA + DHA", pct: 240 },
+              { name: "Magnesium", pct: 95 }, { name: "Zinc", pct: 273 },
+              { name: "B12", pct: 41667 }, { name: "B6", pct: 2941 }, { name: "Folate", pct: 200 },
+            ].map((n, i, arr) => {
+              const capped = Math.min(n.pct, 100);
+              const status = n.pct > 300 ? "high" : n.pct >= 80 ? "good" : "low";
+              return (
+                <div key={i} style={{
+                  display: "flex", alignItems: "center", gap: 16,
+                  padding: "14px 24px",
+                  borderBottom: i < arr.length - 1 ? `1px solid #F7FAFC` : "none",
+                }}>
+                  <div style={{ width: 100 }}>
+                    <div style={{ fontSize: 14, fontWeight: 600 }}>{n.name}</div>
+                  </div>
+                  <div style={{ flex: 1, height: 8, borderRadius: 4, background: "#EDF2F7", overflow: "hidden", position: "relative" }}>
+                    <div style={{
+                      height: "100%", borderRadius: 4,
+                      width: `${capped}%`,
+                      background: status === "good" ? GREEN : status === "high" ? AMBER : "#CBD5E0",
+                      transition: "width 0.6s ease",
+                    }} />
+                  </div>
+                  <div style={{ width: 80, textAlign: "right" }}>
+                    <span style={{
+                      fontSize: 13, fontWeight: 700, fontFeatureSettings: "'tnum'",
+                      padding: "3px 8px", borderRadius: 6,
+                      background: status === "good" ? GREEN_BG : status === "high" ? AMBER_BG : "#EDF2F7",
+                      color: status === "good" ? GREEN : status === "high" ? AMBER : GRAY,
+                    }}>
+                      {n.pct > 999 ? `${Math.round(n.pct/100)}x` : `${n.pct}%`}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+            <div style={{ padding: "12px 24px", background: "#F7FAFC", fontSize: 12, color: GRAY, lineHeight: 1.6 }}>
+              Green indicates adequate coverage. Amber indicates levels above 300% RDA — review with your healthcare provider.
+            </div>
+          </div>
+        )}
+
+        {view === "refills" && (
+          <div style={{ background: "#fff", borderRadius: 14, border: `1px solid ${BORDER}`, overflow: "hidden" }}>
+            <div style={{ padding: "20px 24px", borderBottom: `1px solid ${BORDER}` }}>
+              <div style={{ fontSize: 16, fontWeight: 700 }}>Supply forecast</div>
+              <div style={{ fontSize: 13, color: GRAY, marginTop: 2 }}>Based on your daily usage</div>
+            </div>
+            {[...suppList].sort((a, b) => a.supply - b.supply).map((s, i) => {
+              const urgent = s.supply <= 14;
+              const barPct = Math.min((s.supply / 60) * 100, 100);
+              return (
+                <div key={i} style={{
+                  display: "flex", alignItems: "center", gap: 16,
+                  padding: "16px 24px",
+                  borderBottom: `1px solid #F7FAFC`,
+                  background: urgent ? (s.supply <= 8 ? RED_BG : AMBER_BG) : "#fff",
+                }}>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 6 }}>{s.name}</div>
+                    <div style={{ height: 6, borderRadius: 3, background: "#EDF2F7", overflow: "hidden" }}>
+                      <div style={{ height: "100%", borderRadius: 3, width: `${barPct}%`, background: urgent ? (s.supply <= 8 ? RED : AMBER) : GREEN }} />
+                    </div>
+                  </div>
+                  <div style={{ textAlign: "right", minWidth: 80 }}>
+                    <div style={{ fontSize: 16, fontWeight: 700, fontFeatureSettings: "'tnum'", color: urgent ? (s.supply <= 8 ? RED : AMBER) : "#1A202C" }}>{s.supply}d</div>
+                    <div style={{ fontSize: 11, color: GRAY }}>remaining</div>
+                  </div>
+                  {urgent && (
+                    <button style={{
+                      padding: "8px 16px", borderRadius: 8, border: "none", cursor: "pointer",
+                      background: s.supply <= 8 ? RED : AMBER, color: "#fff",
+                      fontSize: 12, fontWeight: 600,
+                    }}>Reorder</button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Footer */}
+        <div style={{ marginTop: 40, paddingTop: 16, borderTop: `1px solid ${BORDER}`, display: "flex", justifyContent: "space-between", fontSize: 11, color: "#A0AEC0" }}>
+          <span>SuppleScan</span>
+          <span>Not medical advice. Consult your healthcare provider.</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+  ReactDOM.render(<App />, document.getElementById("root"));
+  </script>
+</body>
+</html>

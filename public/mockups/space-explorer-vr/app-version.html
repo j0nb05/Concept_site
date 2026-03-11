@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Space Explorer VR</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;500&family=Space+Mono&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #000; overflow: hidden; font-family: 'Exo 2', sans-serif; color: #b0dce6; cursor: grab; }
+    body.grabbing { cursor: grabbing; }
+    canvas { display: block; }
+
+    /* ── Vignette ── */
+    #vignette { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: radial-gradient(ellipse at center, transparent 40%, rgba(0,2,8,0.6) 100%); pointer-events: none; z-index: 5; }
+
+    /* ── HUD Container ── */
+    #hud { position: fixed; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none; z-index: 10; }
+
+    /* ── Title ── */
+    #hud-title {
+      position: absolute; top: 28px; left: 28px;
+      font-family: 'Orbitron', monospace; font-size: 11px; font-weight: 400;
+      letter-spacing: 8px; color: rgba(0,210,240,0.6);
+    }
+    #hud-title span { color: rgba(0,210,240,0.3); }
+
+    /* ── Subtitle ── */
+    #hud-info {
+      position: absolute; top: 48px; left: 28px;
+      font-size: 10px; font-weight: 300; color: rgba(0,210,240,0.25);
+      letter-spacing: 1.5px;
+    }
+
+    /* ── Planet List ── */
+    #planet-list {
+      position: absolute; top: 80px; left: 28px;
+      display: flex; flex-direction: column; gap: 2px;
+      pointer-events: auto;
+    }
+    .planet-btn {
+      background: transparent; border: none; border-left: 2px solid transparent;
+      color: rgba(180,220,230,0.5); font-family: 'Exo 2', sans-serif;
+      font-size: 11px; font-weight: 400; letter-spacing: 2px;
+      padding: 5px 12px; cursor: pointer; text-transform: uppercase;
+      transition: all 0.4s ease; text-align: left;
+    }
+    .planet-btn:hover {
+      color: #00d4f0; border-left-color: rgba(0,210,240,0.4);
+      padding-left: 16px;
+    }
+    .planet-btn.active {
+      color: #fff; border-left-color: #00d4f0;
+      padding-left: 16px; font-weight: 500;
+    }
+
+    /* ── Data Panel ── */
+    #data-panel {
+      position: absolute; bottom: 32px; right: 32px; width: 300px;
+      background: rgba(2,8,18,0.8); backdrop-filter: blur(20px);
+      opacity: 0; transform: translateY(12px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+      pointer-events: none;
+    }
+    #data-panel.visible { opacity: 1; transform: translateY(0); pointer-events: auto; }
+
+    /* Corner brackets */
+    #data-panel::before, #data-panel::after {
+      content: ''; position: absolute; width: 16px; height: 16px;
+      border: 1px solid rgba(0,210,240,0.25);
+    }
+    #data-panel::before { top: -1px; left: -1px; border-right: none; border-bottom: none; }
+    #data-panel::after { bottom: -1px; right: -1px; border-left: none; border-top: none; }
+
+    .panel-header {
+      padding: 20px 22px 14px;
+      border-bottom: 1px solid rgba(0,210,240,0.08);
+    }
+    .panel-name {
+      font-family: 'Orbitron', monospace;
+      font-size: 15px; font-weight: 700; letter-spacing: 5px;
+      text-transform: uppercase; color: #e0f4f8;
+    }
+    .panel-tagline {
+      font-size: 11px; font-weight: 300; color: rgba(0,210,240,0.4);
+      margin-top: 4px; letter-spacing: 1px; font-style: italic;
+    }
+    .panel-facts { padding: 14px 22px 18px; }
+    .fact {
+      display: flex; justify-content: space-between; align-items: baseline;
+      padding: 6px 0; border-bottom: 1px solid rgba(0,210,240,0.04);
+    }
+    .fact:last-child { border-bottom: none; }
+    .fact-label {
+      font-size: 9px; font-weight: 400; color: rgba(0,210,240,0.35);
+      text-transform: uppercase; letter-spacing: 1.5px;
+    }
+    .fact-value {
+      font-family: 'Space Mono', monospace;
+      font-size: 11px; font-weight: 400; color: rgba(200,235,245,0.8);
+    }
+
+    /* ── Nav State ── */
+    #nav-state {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      font-family: 'Orbitron', monospace;
+      font-size: 11px; font-weight: 400; letter-spacing: 8px;
+      color: rgba(0,210,240,0.7);
+      text-align: center; pointer-events: none; z-index: 20;
+    }
+    #nav-state:empty { display: none; }
+
+    /* ── Debug ── */
+    #debug { position: fixed; bottom: 12px; left: 12px; font: 9px 'Space Mono', monospace; color: rgba(0,255,136,0.3); z-index: 200; pointer-events: none; }
+    #error-display { position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%); color: #ff4444; font: 13px 'Space Mono', monospace; z-index: 999; display: none; max-width: 80%; text-align: center; background: rgba(0,0,0,0.9); padding: 20px; border: 1px solid #ff444444; }
+
+    /* ── 3D Labels ── */
+    .planet-label { display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+    .label-line { width: 1px; height: 20px; background: linear-gradient(transparent, rgba(0,210,240,0.3)); }
+    .label-text {
+      font-family: 'Exo 2', sans-serif; font-size: 8px; font-weight: 400;
+      letter-spacing: 3px; color: rgba(0,210,240,0.5);
+      text-transform: uppercase; white-space: nowrap;
+      padding: 2px 8px;
+    }
+
+    /* ── Crosshair ── */
+    #crosshair {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%);
+      width: 20px; height: 20px; pointer-events: none; z-index: 8; opacity: 0.15;
+    }
+    #crosshair::before, #crosshair::after {
+      content: ''; position: absolute; background: rgba(0,210,240,0.6);
+    }
+    #crosshair::before { width: 1px; height: 100%; left: 50%; }
+    #crosshair::after { height: 1px; width: 100%; top: 50%; }
+  </style>
+</head>
+<body>
+  <div id="vignette"></div>
+  <div id="crosshair"></div>
+  <div id="hud">
+    <div id="hud-title">SPACE EXPLORER <span>///</span></div>
+    <div id="hud-info">scroll to zoom · drag to orbit · click a planet</div>
+    <div id="planet-list"></div>
+    <div id="data-panel"></div>
+  </div>
+  <div id="nav-state"></div>
+  <div id="debug"></div>
+  <div id="error-display"></div>
+
+  <script type="importmap">
+  { "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+  }}
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+    try {
+
+    // ════════════════════════════════════════
+    //  GLSL SHARED — Level 4: Bump Mapping + PBR Lighting
+    // ════════════════════════════════════════
+    const PLANET_VS = `
+      varying vec2 vUv; varying vec3 vNormal; varying vec3 vWorldPos;
+      varying vec3 vTangent; varying vec3 vBitangent;
+      void main() {
+        vUv = uv;
+        vNormal = normalize((modelMatrix * vec4(normal, 0.0)).xyz);
+        vWorldPos = (modelMatrix * vec4(position, 1.0)).xyz;
+        // Compute tangent frame for bump mapping
+        vec3 T = normalize(cross(vNormal, vec3(0.0, 1.0, 0.001)));
+        vTangent = T;
+        vBitangent = cross(vNormal, T);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`;
+
+    const NOISE = `
+      // Quintic-interpolated noise for smoother surfaces
+      float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+      float hash3(vec3 p){ return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453); }
+
+      float noise(vec2 p){
+        vec2 i=floor(p), f=fract(p);
+        f = f*f*f*(f*(f*6.0-15.0)+10.0); // quintic Hermite
+        return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
+                   mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);
+      }
+
+      float fbm(vec2 p){
+        float v=0.0, a=0.5; mat2 r=mat2(0.8,-0.6,0.6,0.8);
+        for(int i=0;i<6;i++){v+=a*noise(p);p=r*p*2.0;a*=0.5;}
+        return v;
+      }
+
+      // Domain warping for more organic shapes
+      float warpedFbm(vec2 p){
+        vec2 q = vec2(fbm(p + vec2(0.0,0.0)), fbm(p + vec2(5.2,1.3)));
+        return fbm(p + 4.0*q);
+      }
+
+      // Compute bump normal from noise height field
+      vec3 bumpNormal(vec2 uv, float scale, float strength, vec3 N, vec3 T, vec3 B){
+        float eps = 0.001;
+        float h0 = fbm(uv * scale);
+        float hx = fbm((uv + vec2(eps, 0.0)) * scale);
+        float hy = fbm((uv + vec2(0.0, eps)) * scale);
+        float dx = (hx - h0) / eps * strength;
+        float dy = (hy - h0) / eps * strength;
+        return normalize(N - dx * T - dy * B);
+      }
+
+      // PBR-style lighting: diffuse + specular + Fresnel rim + ambient occlusion
+      vec3 pbrLighting(vec3 col, vec3 N, vec3 wPos, float roughness, float specStr){
+        vec3 L = normalize(-wPos); // Sun at origin
+        vec3 V = normalize(cameraPosition - wPos);
+        vec3 H = normalize(L + V);
+        float NdL = max(dot(N, L), 0.0);
+        float NdH = max(dot(N, H), 0.0);
+        float NdV = max(dot(N, V), 0.0);
+        // Soft shadow terminator
+        float diff = smoothstep(-0.02, 0.15, NdL);
+        // GGX-inspired specular
+        float a = roughness * roughness;
+        float spec = pow(NdH, 2.0/(a*a+0.001)) * specStr * diff;
+        // Fresnel rim (view-dependent)
+        float fresnel = pow(1.0 - NdV, 4.0) * 0.12;
+        // Ambient (very subtle)
+        float ambient = 0.03;
+        return col * (ambient + diff * 0.97) + vec3(1.0, 0.97, 0.9) * spec + col * fresnel;
+      }
+
+      // Simple lighting fallback (no specular)
+      vec3 lighting(vec3 col, vec3 N, vec3 wPos){
+        vec3 L = normalize(-wPos);
+        float d = max(dot(N,L), 0.0);
+        float light = 0.04 + smoothstep(0.0, 0.12, d) * 0.96;
+        return col * light;
+      }`;
+
+    // ════════════════════════════════════════
+    //  PLANET FRAGMENT SHADERS — Level 4
+    // ════════════════════════════════════════
+
+    // ── Sun: limb darkening + granulation + prominences ──
+    const SUN_FS = NOISE + `
+      uniform float uTime;
+      varying vec2 vUv; varying vec3 vNormal; varying vec3 vWorldPos;
+      varying vec3 vTangent; varying vec3 vBitangent;
+      void main(){
+        vec2 uv = vUv;
+        vec3 V = normalize(cameraPosition - vWorldPos);
+        vec3 N = normalize(vNormal);
+        float NdV = max(dot(N, V), 0.0);
+
+        // Limb darkening (real solar physics)
+        float limb = 0.4 + 0.6 * pow(NdV, 0.6);
+
+        // Solar granulation (small convection cells)
+        float gran = noise(uv * 80.0 + uTime * 0.02) * 0.08;
+
+        // Large-scale convection
+        float n1 = fbm(uv * 5.0 + uTime * 0.06);
+        float n2 = fbm(uv * 9.0 - uTime * 0.1 + 50.0);
+
+        // Sunspots (dark cool regions)
+        float spot = warpedFbm(uv * 4.0 + uTime * 0.02);
+        float spotMask = smoothstep(0.62, 0.68, spot) * 0.4;
+
+        // Active regions (bright plages)
+        float active = fbm(uv * 12.0 + uTime * 0.08 + 30.0);
+        float activeMask = smoothstep(0.58, 0.72, active);
+
+        // Color temperature mapping
+        vec3 cool = vec3(0.82, 0.38, 0.02);
+        vec3 warm = vec3(1.0, 0.72, 0.18);
+        vec3 hot = vec3(1.0, 0.95, 0.82);
+        vec3 spotCol = vec3(0.45, 0.18, 0.02);
+
+        vec3 col = mix(warm, cool, n1 * 0.4);
+        col = mix(col, hot, activeMask * 0.6);
+        col = mix(col, spotCol, spotMask);
+        col += gran;
+        col *= limb;
+
+        // Bright edge flicker
+        float edgeFlare = pow(1.0 - NdV, 6.0) * 0.3 * (0.5 + 0.5 * sin(uTime * 3.0 + uv.x * 20.0));
+        col += vec3(1.0, 0.6, 0.1) * edgeFlare;
+
+        gl_FragColor = vec4(col, 1.0);
+      }`;
+
+    // ── Earth: continents, ocean specular, city lights, bump-mapped ──
+    const EARTH_FS = NOISE + `
+      uniform float uTime;
+      varying vec2 vUv; varying vec3 vNormal; varying vec3 vWorldPos;
+      varying vec3 vTangent; varying vec3 vBitangent;
+      void main(){
+        vec2 uv = vUv;
+        vec3 N = normalize(vNormal);
+        vec3 T = normalize(vTangent);
+        vec3 B = normalize(vBitangent);
+        vec3 L = normalize(-vWorldPos);
+        vec3 V = normalize(cameraPosition - vWorldPos);
+
+        // Continent mask with domain warping for natural coastlines
+        float cont = warpedFbm(uv * vec2(4.0, 2.5) + 1.2);
+        float detail = fbm(uv * vec2(20.0, 10.0));
+        float mountain = fbm(uv * vec2(35.0, 18.0) + 5.0);
+        float isLand = smoothstep(0.42, 0.52, cont);
+
+        // Ocean colors with depth
+        vec3 deepOcean = vec3(0.01, 0.05, 0.22);
+        vec3 shallowOcean = vec3(0.02, 0.15, 0.38);
+        float oceanDepth = smoothstep(0.32, 0.42, cont);
+        vec3 ocean = mix(deepOcean, shallowOcean, oceanDepth);
+
+        // Land biomes based on latitude + noise
+        float lat = abs(uv.y - 0.5) * 2.0;
+        vec3 tropical = vec3(0.06, 0.28, 0.04);
+        vec3 temperate = vec3(0.12, 0.32, 0.08);
+        vec3 arid = vec3(0.55, 0.42, 0.22);
+        vec3 tundra = vec3(0.42, 0.45, 0.38);
+
+        float biome = fbm(uv * vec2(6.0, 3.0) + 10.0);
+        vec3 land = mix(tropical, temperate, smoothstep(0.15, 0.35, lat));
+        land = mix(land, arid, smoothstep(0.3, 0.7, biome) * smoothstep(0.1, 0.4, lat) * (1.0 - smoothstep(0.5, 0.7, lat)));
+        land = mix(land, tundra, smoothstep(0.55, 0.75, lat));
+        land += vec3(0.04) * mountain; // Mountain highlights
+
+        vec3 surface = mix(ocean, land, isLand);
+
+        // Polar ice caps
+        float polar = smoothstep(0.75, 0.92, lat);
+        surface = mix(surface, vec3(0.88, 0.92, 0.96), polar);
+
+        // Bump-mapped normal for terrain relief
+        vec3 bN = bumpNormal(uv, vec2(20.0, 10.0).x, 2.0 * isLand, N, T, B);
+
+        // PBR lighting
+        float roughness = mix(0.15, 0.85, isLand); // Smooth ocean, rough land
+        float NdL = max(dot(bN, L), 0.0);
+        float diff = smoothstep(-0.02, 0.15, NdL);
+
+        // Ocean specular (sharp, bright)
+        vec3 H = normalize(L + V);
+        float spec = pow(max(dot(bN, H), 0.0), 120.0) * (1.0 - isLand) * 0.8 * diff;
+
+        // Fresnel on ocean
+        float NdV = max(dot(bN, V), 0.0);
+        float fresnel = pow(1.0 - NdV, 4.0) * (1.0 - isLand) * 0.15;
+
+        vec3 lit = surface * (0.03 + diff * 0.97) + vec3(1.0, 0.95, 0.85) * spec + surface * fresnel;
+
+        // ── City lights on the dark side ──
+        float darkSide = smoothstep(0.08, -0.05, NdL);
+        float cities = 0.0;
+        // Cluster city lights along coastlines and populated areas
+        float pop = fbm(uv * vec2(30.0, 15.0) + 7.0);
+        float pop2 = fbm(uv * vec2(60.0, 30.0) + 3.0);
+        float coastProx = smoothstep(0.12, 0.0, abs(cont - 0.47));
+        cities = smoothstep(0.52, 0.7, pop) * isLand * 0.7;
+        cities += smoothstep(0.6, 0.78, pop2) * isLand * 0.3;
+        cities *= (0.5 + coastProx * 0.5); // More lights near coasts
+        cities *= darkSide;
+        // City light flicker
+        cities *= 0.85 + 0.15 * noise(uv * 200.0 + uTime * 0.5);
+        vec3 cityColor = vec3(1.0, 0.85, 0.4) * cities * 0.6;
+        lit += cityColor;
+
+        // Clouds (separate pass in fragment for now, cloud mesh adds parallax)
+        float cloud = fbm(uv * vec2(5.0, 2.5) + uTime * 0.012);
+        float cloud2 = fbm(uv * vec2(8.0, 4.0) - uTime * 0.008 + 20.0);
+        float cloudMask = smoothstep(0.38, 0.65, cloud) * 0.5 + smoothstep(0.45, 0.7, cloud2) * 0.3;
+        vec3 cloudCol = vec3(0.95, 0.97, 1.0) * (0.03 + diff * 0.97);
+        lit = mix(lit, cloudCol, cloudMask * 0.55);
+
+        gl_FragColor = vec4(lit, 1.0);
+      }`;
+
+    // ── Gas Giant: zonal flow + detailed storms + bump mapping ──
+    const GAS_FS = NOISE + `
+      uniform float uTime;
+      uniform vec3 uColor1; uniform vec3 uColor2; uniform vec3 uColor3;
+      uniform float uBands; uniform float uStormSize;
+      varying vec2 vUv; varying vec3 vNormal; varying vec3 vWorldPos;
+      varying vec3 vTangent; varying vec3 vBitangent;
+      void main(){
+        vec2 uv = vUv;
+        vec3 N = normalize(vNormal);
+        vec3 T = normalize(vTangent);
+        vec3 B = normalize(vBitangent);
+
+        // Zonal flow: bands with differential rotation
+        float y = uv.y;
+        float bandBase = sin(y * uBands) * 0.5 + 0.5;
+        float bandFine = sin(y * uBands * 3.0 + 1.5) * 0.5 + 0.5;
+
+        // Differential rotation: equator moves faster
+        float zonalSpeed = 0.025 * (1.0 + 0.5 * cos(y * 3.14159));
+        float turb = fbm(vec2(uv.x * 10.0 + uTime * zonalSpeed, y * 5.0));
+        float fine = fbm(vec2(uv.x * 25.0 - uTime * zonalSpeed * 1.5, y * 15.0));
+        float vortex = warpedFbm(vec2(uv.x * 8.0 + uTime * 0.015, y * 4.0));
+
+        float band = bandBase * 0.45 + bandFine * 0.15 + turb * 0.3 + fine * 0.1;
+        vec3 col = mix(uColor2, uColor1, band);
+        col = mix(col, uColor3, smoothstep(0.35, 0.7, vortex) * 0.25);
+
+        // Small eddies along band boundaries
+        float eddy = noise(vec2(uv.x * 40.0 + uTime * 0.04, y * 20.0));
+        float eddyMask = smoothstep(0.45, 0.55, bandBase) * smoothstep(0.55, 0.45, bandBase);
+        eddyMask = pow(eddyMask, 0.3) * 0.15;
+        col += (uColor3 - col) * eddy * eddyMask;
+
+        // Great Red Spot / storm
+        if(uStormSize > 0.0){
+          vec2 sc = vec2(0.6, 0.55);
+          vec2 delta = (uv - sc) * vec2(3.0, 5.0);
+          float sd = length(delta);
+          float spot = 1.0 - smoothstep(0.0, uStormSize * 1.2, sd);
+          // Spiral structure
+          float angle = atan(delta.y, delta.x) + uTime * 0.08;
+          float spiral = sin(angle * 3.0 + sd * 15.0) * 0.5 + 0.5;
+          float sw = fbm(vec2(uv.x * 30.0 + uTime * 0.05, uv.y * 30.0));
+          vec3 stormCol = vec3(0.78, 0.3, 0.08) + sw * 0.06;
+          stormCol = mix(stormCol, vec3(0.9, 0.5, 0.2), spiral * 0.3);
+          // Dark eye
+          float eye = 1.0 - smoothstep(0.0, uStormSize * 0.3, sd);
+          stormCol = mix(stormCol, vec3(0.55, 0.18, 0.05), eye * 0.5);
+          col = mix(col, stormCol, spot * 0.9);
+        }
+
+        // Bump mapping from turbulence
+        vec3 bN = bumpNormal(uv, 10.0, 0.6, N, T, B);
+        gl_FragColor = vec4(pbrLighting(col, bN, vWorldPos, 0.7, 0.1), 1.0);
+      }`;
+
+    // ── Venus: layered cloud deck with UV-dark patches ──
+    const VENUS_FS = NOISE + `
+      uniform float uTime;
+      varying vec2 vUv; varying vec3 vNormal; varying vec3 vWorldPos;
+      varying vec3 vTangent; varying vec3 vBitangent;
+      void main(){
+        vec2 uv = vUv;
+        vec3 N = normalize(vNormal);
+        vec3 T = normalize(vTangent);
+        vec3 B = normalize(vBitangent);
+
+        // Multi-layer cloud deck
+        float layer1 = fbm(uv * vec2(3.0, 1.5) + uTime * 0.008);
+        float layer2 = fbm(uv * vec2(6.0, 3.0) - uTime * 0.012 + 30.0);
+        float layer3 = warpedFbm(uv * vec2(4.0, 2.0) + uTime * 0.005 + 15.0);
+        float detail = fbm(uv * vec2(15.0, 7.0) + uTime * 0.01);
+
+        vec3 base = vec3(0.88, 0.72, 0.42);
+        vec3 shadow = vec3(0.62, 0.48, 0.22);
+        vec3 bright = vec3(0.96, 0.88, 0.62);
+        vec3 uvDark = vec3(0.55, 0.42, 0.28); // UV absorber patches
+
+        vec3 col = mix(shadow, base, layer1);
+        col = mix(col, bright, smoothstep(0.5, 0.72, layer2) * 0.5);
+        // UV-dark Y-shaped feature (real Venus feature!)
+        float yFeature = smoothstep(0.55, 0.7, layer3) * smoothstep(0.3, 0.6, abs(uv.y - 0.5) * 2.0);
+        col = mix(col, uvDark, yFeature * 0.35);
+        col += vec3(0.03, 0.02, 0.0) * detail;
+
+        vec3 bN = bumpNormal(uv, 6.0, 0.3, N, T, B);
+        gl_FragColor = vec4(pbrLighting(col, bN, vWorldPos, 0.8, 0.05), 1.0);
+      }`;
+
+    // ── Rocky: craters with rims + highland/lowland ──
+    const ROCKY_FS = NOISE + `
+      uniform vec3 uBaseColor;
+      varying vec2 vUv; varying vec3 vNormal; varying vec3 vWorldPos;
+      varying vec3 vTangent; varying vec3 vBitangent;
+      void main(){
+        vec2 uv = vUv;
+        vec3 N = normalize(vNormal);
+        vec3 T = normalize(vTangent);
+        vec3 B = normalize(vBitangent);
+
+        float highland = fbm(uv * vec2(8.0, 4.0));
+        float detail = fbm(uv * vec2(30.0, 15.0));
+        float shade = 0.4 + highland * 0.4 + detail * 0.2;
+
+        // Crater field
+        float crater1 = fbm(uv * vec2(20.0, 10.0) + 5.0);
+        float crater2 = fbm(uv * vec2(45.0, 22.0) + 12.0);
+        // Crater rims (bright rings around dark centers)
+        float rim1 = smoothstep(0.28, 0.32, crater1) * (1.0 - smoothstep(0.32, 0.38, crater1));
+        float rim2 = smoothstep(0.3, 0.33, crater2) * (1.0 - smoothstep(0.33, 0.37, crater2));
+        float craterFloor = step(crater1, 0.28) * 0.15 + step(crater2, 0.3) * 0.1;
+
+        vec3 col = uBaseColor * shade;
+        col *= (1.0 - craterFloor); // Darken crater floors
+        col += uBaseColor * 0.15 * (rim1 + rim2); // Brighten rims
+
+        // Strong bump mapping for rocky surfaces
+        vec3 bN = bumpNormal(uv, 20.0, 3.5, N, T, B);
+        gl_FragColor = vec4(pbrLighting(col, bN, vWorldPos, 0.9, 0.08), 1.0);
+      }`;
+
+    // ── Mars: Valles Marineris + dust storms + polar caps ──
+    const MARS_FS = NOISE + `
+      uniform float uTime;
+      varying vec2 vUv; varying vec3 vNormal; varying vec3 vWorldPos;
+      varying vec3 vTangent; varying vec3 vBitangent;
+      void main(){
+        vec2 uv = vUv;
+        vec3 N = normalize(vNormal);
+        vec3 T = normalize(vTangent);
+        vec3 B = normalize(vBitangent);
+
+        float terrain = warpedFbm(uv * vec2(8.0, 4.0));
+        float detail = fbm(uv * vec2(25.0, 12.0));
+        float highland = fbm(uv * vec2(5.0, 2.5) + 3.0);
+
+        vec3 red = vec3(0.68, 0.28, 0.08);
+        vec3 dark = vec3(0.35, 0.12, 0.04);
+        vec3 bright = vec3(0.82, 0.45, 0.18);
+        vec3 basalt = vec3(0.25, 0.18, 0.12);
+
+        vec3 col = mix(dark, red, terrain);
+        col = mix(col, bright, detail * 0.35);
+        // Dark volcanic regions
+        col = mix(col, basalt, smoothstep(0.6, 0.8, highland) * 0.4);
+
+        // Valles Marineris-like canyons (linear dark features near equator)
+        float canyon = smoothstep(0.45, 0.5, abs(uv.y - 0.48)) *
+                       (1.0 - smoothstep(0.5, 0.55, abs(uv.y - 0.48)));
+        float canyonNoise = fbm(uv * vec2(40.0, 3.0) + 8.0);
+        canyon *= smoothstep(0.4, 0.6, canyonNoise) * 0.5;
+        col = mix(col, dark * 0.5, canyon);
+
+        // Olympus Mons hint (bright circular feature)
+        float olympus = 1.0 - smoothstep(0.0, 0.06, length(uv - vec2(0.35, 0.45)));
+        col = mix(col, bright * 1.1, olympus * 0.3);
+
+        // Polar caps
+        float polar = abs(uv.y - 0.5) * 2.0;
+        float capEdge = fbm(uv * vec2(20.0, 10.0) + 15.0);
+        float cap = smoothstep(0.82 - capEdge * 0.08, 0.95, polar);
+        col = mix(col, vec3(0.9, 0.88, 0.82), cap);
+
+        // Subtle dust animation
+        float dust = fbm(uv * vec2(3.0, 1.5) + uTime * 0.004);
+        col += vec3(0.06, 0.03, 0.0) * smoothstep(0.55, 0.75, dust);
+
+        vec3 bN = bumpNormal(uv, 15.0, 3.0, N, T, B);
+        gl_FragColor = vec4(pbrLighting(col, bN, vWorldPos, 0.92, 0.05), 1.0);
+      }`;
+
+    // ── Ice Giant: banded atmosphere + methane features ──
+    const ICE_FS = NOISE + `
+      uniform float uTime; uniform vec3 uBaseColor; uniform vec3 uAccent;
+      varying vec2 vUv; varying vec3 vNormal; varying vec3 vWorldPos;
+      varying vec3 vTangent; varying vec3 vBitangent;
+      void main(){
+        vec2 uv = vUv;
+        vec3 N = normalize(vNormal);
+        vec3 T = normalize(vTangent);
+        vec3 B = normalize(vBitangent);
+
+        float n1 = fbm(uv * vec2(4.0, 2.0) + uTime * 0.01);
+        float n2 = fbm(uv * vec2(10.0, 5.0) - uTime * 0.015 + 20.0);
+        float n3 = warpedFbm(uv * vec2(6.0, 3.0) + uTime * 0.008);
+        float band = sin(uv.y * 14.0 + n1 * 2.5) * 0.5 + 0.5;
+        float fineBand = sin(uv.y * 40.0 + n2 * 1.5) * 0.5 + 0.5;
+
+        vec3 col = mix(uBaseColor, uAccent, band * 0.35 + fineBand * 0.1 + n2 * 0.15);
+
+        // Methane dark spots (Neptune's Great Dark Spot analog)
+        float darkSpot = 1.0 - smoothstep(0.0, 0.08, length((uv - vec2(0.55, 0.45)) * vec2(3.0, 5.0)));
+        col = mix(col, uAccent * 0.5, darkSpot * 0.4);
+
+        // Bright companion clouds
+        float bright = fbm(uv * vec2(15.0, 8.0) + uTime * 0.02 + 5.0);
+        col += vec3(0.08, 0.1, 0.12) * smoothstep(0.6, 0.8, bright);
+        col += vec3(0.04) * smoothstep(0.5, 0.7, n3);
+
+        vec3 bN = bumpNormal(uv, 8.0, 0.4, N, T, B);
+        gl_FragColor = vec4(pbrLighting(col, bN, vWorldPos, 0.6, 0.12), 1.0);
+      }`;
+
+    // ── Corona + Atmosphere ──
+    const GLOW_VS = `
+      varying vec3 vNormal; varying vec3 vWorldPos;
+      void main(){
+        vNormal = normalize((modelMatrix * vec4(normal, 0.0)).xyz);
+        vWorldPos = (modelMatrix * vec4(position, 1.0)).xyz;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`;
+    const CORONA_FS = NOISE + `
+      uniform float uTime; uniform vec3 uColor; uniform float uIntensity;
+      varying vec3 vNormal; varying vec3 vWorldPos;
+      void main(){
+        vec3 V = normalize(cameraPosition - vWorldPos);
+        float rim = 1.0 - max(dot(V, vNormal), 0.0);
+        float corona = pow(rim, 1.8) * uIntensity;
+        // Animated tendrils
+        float tendril = fbm(vWorldPos.xy * 2.0 + uTime * 0.4);
+        float tendril2 = noise(vWorldPos.yz * 4.0 + uTime * 0.6);
+        corona *= 0.7 + 0.5 * tendril + 0.2 * tendril2;
+        vec3 col = mix(uColor, vec3(1.0, 0.95, 0.8), rim * 0.6);
+        // Prominences (localized bright arcs)
+        float prom = pow(rim, 4.0) * smoothstep(0.6, 0.9, tendril) * 2.0;
+        col += vec3(1.0, 0.5, 0.1) * prom;
+        gl_FragColor = vec4(col, corona);
+      }`;
+
+    // ── Enhanced atmosphere with Rayleigh color shift ──
+    const ATMO_FS = `
+      uniform vec3 uColor; uniform float uIntensity;
+      varying vec3 vNormal; varying vec3 vWorldPos;
+      void main(){
+        vec3 V = normalize(cameraPosition - vWorldPos);
+        vec3 L = normalize(-vWorldPos);
+        float rim = 1.0 - max(dot(V, vNormal), 0.0);
+        float NdL = max(dot(vNormal, L), 0.0);
+        // Atmosphere visible on lit side with soft terminator bleed
+        float atmoLight = smoothstep(-0.3, 0.3, NdL);
+        // Rayleigh scattering: blue shifts at limb
+        vec3 scatter = mix(uColor, uColor * vec3(0.7, 0.85, 1.3), pow(rim, 2.0));
+        // Sunset colors at terminator
+        float terminator = smoothstep(-0.1, 0.1, NdL) * (1.0 - smoothstep(0.1, 0.4, NdL));
+        scatter = mix(scatter, vec3(1.0, 0.4, 0.15), terminator * 0.35 * rim);
+        float alpha = pow(rim, 2.2) * uIntensity * (0.3 + atmoLight * 0.7);
+        gl_FragColor = vec4(scatter, alpha);
+      }`;
+
+    // ── Hyperspace ──
+    const HYPER_VS = `
+      attribute float aLife; attribute float aSpeed; attribute vec3 aDirection;
+      uniform float uIntensity; uniform float uTime;
+      varying float vSpeed; varying float vIntensity;
+      void main(){
+        vSpeed=aSpeed; vIntensity=uIntensity;
+        vec3 pos=position+aDirection*uIntensity*aSpeed*8.0;
+        pos.x+=sin(uTime*2.0+aLife*6.28)*0.1*uIntensity;
+        pos.y+=cos(uTime*1.5+aSpeed*6.28)*0.1*uIntensity;
+        vec4 mv=modelViewMatrix*vec4(pos,1.0);
+        gl_PointSize=(2.0+uIntensity*6.0)*aSpeed*(300.0/-mv.z);
+        gl_Position=projectionMatrix*mv;
+      }`;
+    const HYPER_FS = `
+      uniform float uIntensity; uniform vec3 uColorInner; uniform vec3 uColorOuter;
+      varying float vSpeed; varying float vIntensity;
+      void main(){
+        float d=length(gl_PointCoord-0.5);
+        if(d>0.5) discard;
+        float a=smoothstep(0.5,0.1,d)*(0.6+0.4*vIntensity)*vSpeed;
+        vec3 c=mix(uColorOuter,uColorInner,vIntensity*vSpeed)+vec3(0.3)*vIntensity*vIntensity;
+        gl_FragColor=vec4(c,a);
+      }`;
+
+    // ════════════════════════════════════════
+    //  PLANET DATA
+    // ════════════════════════════════════════
+    const planets = [
+      { id:'sol', name:'The Sun', tag:'Our star — 4.6 billion years burning', cat:'star', r:5, color:'#FDB813', corona:'#FFD700', orbit:0, tilt:7.25, rot:609, dist:25, shader:'sun',
+        facts:[['Type','G2V Main Sequence'],['Diameter','1,391,000 km'],['Surface Temp','5,778 K'],['Age','4.6 billion years']] },
+      { id:'mercury', name:'Mercury', tag:'Closest to the Sun — scarred and swift', cat:'planet', r:0.38, color:'#8c7e6d', orbit:10, tilt:0.03, rot:1407, dist:4, shader:'rocky', shaderColor:[0.55,0.49,0.43],
+        facts:[['Diameter','4,879 km'],['Day Length','59 Earth days'],['Surface Temp','-180°C to 430°C'],['Moons','0']] },
+      { id:'venus', name:'Venus', tag:'Cloaked in acid — a runaway greenhouse', cat:'planet', r:0.95, color:'#e8cda0', orbit:16, tilt:177, rot:5832, dist:6, shader:'venus',
+        atm:{color:'#e8a030',int:1.0}, facts:[['Diameter','12,104 km'],['Surface Temp','465°C'],['Atmosphere','96.5% CO₂'],['Pressure','92× Earth']] },
+      { id:'earth', name:'Earth', tag:'The pale blue dot — our only home', cat:'planet', r:1, color:'#2266aa', orbit:22, tilt:23.44, rot:24, dist:6, shader:'earth',
+        atm:{color:'#4488ff',int:1.4}, moons:[{name:'Moon',r:0.27,orbit:2.5,color:[0.6,0.6,0.58]}],
+        facts:[['Diameter','12,742 km'],['Day','24 hours'],['Year','365.25 days'],['Water','71% surface']] },
+      { id:'mars', name:'Mars', tag:'The red frontier — dust storms and ancient rivers', cat:'planet', r:0.53, color:'#c1440e', orbit:30, tilt:25.19, rot:24.62, dist:5, shader:'mars',
+        atm:{color:'#d4855a',int:0.5}, moons:[{name:'Phobos',r:0.08,orbit:1.2,color:[0.53,0.47,0.4]},{name:'Deimos',r:0.05,orbit:1.8,color:[0.47,0.4,0.33]}],
+        facts:[['Diameter','6,779 km'],['Day','24h 37m'],['Peak','Olympus Mons 21.9 km'],['Moons','2']] },
+      { id:'jupiter', name:'Jupiter', tag:'King of worlds — 95 moons in tow', cat:'planet', r:4, color:'#c8a45c', orbit:55, tilt:3.13, rot:9.93, dist:18, shader:'gas',
+        shaderParams:{c1:[0.85,0.75,0.5],c2:[0.55,0.38,0.18],c3:[0.7,0.55,0.35],bands:40.0,storm:0.08},
+        moons:[{name:'Io',r:0.28,orbit:6.5,color:[0.8,0.67,0.2]},{name:'Europa',r:0.25,orbit:8,color:[0.7,0.65,0.6]},{name:'Ganymede',r:0.4,orbit:10,color:[0.5,0.45,0.4]},{name:'Callisto',r:0.38,orbit:12.5,color:[0.35,0.3,0.25]}],
+        facts:[['Diameter','139,820 km'],['Day','9h 56m'],['Great Red Spot','Wider than Earth'],['Moons','95']] },
+      { id:'saturn', name:'Saturn', tag:'Ringed jewel — lighter than water', cat:'ringed', r:3.5, color:'#e8c97a', orbit:80, tilt:26.7, rot:10.7, dist:22, shader:'gas',
+        shaderParams:{c1:[0.9,0.82,0.55],c2:[0.7,0.6,0.35],c3:[0.8,0.72,0.5],bands:50.0,storm:0.0},
+        ring:{inner:4.5,outer:9,color:'#c4a45a'}, moons:[{name:'Titan',r:0.4,orbit:9.5,color:[0.7,0.55,0.3]},{name:'Enceladus',r:0.12,orbit:7,color:[0.85,0.9,0.95]}],
+        facts:[['Diameter','116,460 km'],['Ring Span','282,000 km'],['Moons','146'],['Density','Less than water']] },
+      { id:'uranus', name:'Uranus', tag:'Tipped on its side — an ice giant mystery', cat:'ringed', r:2, color:'#73c2c6', orbit:110, tilt:97.77, rot:17.24, dist:12, shader:'ice',
+        shaderParams:{base:[0.4,0.7,0.72],accent:[0.3,0.55,0.6]},
+        ring:{inner:2.5,outer:3.5,color:'#555566'}, atm:{color:'#73c2c6',int:0.6},
+        moons:[{name:'Miranda',r:0.12,orbit:3.8,color:[0.6,0.65,0.7]},{name:'Titania',r:0.2,orbit:5,color:[0.55,0.6,0.65]}],
+        facts:[['Diameter','50,724 km'],['Tilt','97.77°'],['Moons','28'],['Temp','-224°C']] },
+      { id:'neptune', name:'Neptune', tag:'Deep blue — winds beyond imagination', cat:'planet', r:1.9, color:'#3355cc', orbit:140, tilt:28.32, rot:16.11, dist:12, shader:'ice',
+        shaderParams:{base:[0.15,0.25,0.6],accent:[0.1,0.2,0.5]},
+        atm:{color:'#3366ff',int:0.9}, moons:[{name:'Triton',r:0.22,orbit:4.5,color:[0.6,0.65,0.75]}],
+        facts:[['Diameter','49,244 km'],['Wind','Up to 2,100 km/h'],['Moons','16'],['Temp','-218°C']] },
+    ];
+
+    // ════════════════════════════════════════
+    //  RENDERER + SCENE
+    // ════════════════════════════════════════
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    document.body.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#020408');
+
+    const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.01, 100000);
+    camera.position.set(0, 8, 40);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.minDistance = 2;
+    controls.maxDistance = 500;
+
+    renderer.domElement.addEventListener('mousedown', () => document.body.classList.add('grabbing'));
+    renderer.domElement.addEventListener('mouseup', () => document.body.classList.remove('grabbing'));
+
+    const labelRenderer = new CSS2DRenderer();
+    labelRenderer.setSize(innerWidth, innerHeight);
+    labelRenderer.domElement.style.cssText = 'position:absolute;top:0;left:0;pointer-events:none;';
+    document.body.appendChild(labelRenderer.domElement);
+
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.7, 0.4, 0.85);
+    composer.addPass(bloom);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+      labelRenderer.setSize(innerWidth, innerHeight);
+      composer.setSize(innerWidth, innerHeight);
+    });
+
+    // ════════════════════════════════════════
+    //  STARFIELD (subtle, varied sizes)
+    // ════════════════════════════════════════
+    {
+      const N = 30000;
+      const pos = new Float32Array(N * 3), col = new Float32Array(N * 3), sizes = new Float32Array(N);
+      for (let i = 0; i < N; i++) {
+        const th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1);
+        const r = 6000 + Math.random() * 3000;
+        pos[i*3] = r*Math.sin(ph)*Math.cos(th);
+        pos[i*3+1] = r*Math.sin(ph)*Math.sin(th);
+        pos[i*3+2] = r*Math.cos(ph);
+        // Star color variety: mostly white-blue, some warm
+        const t = Math.random();
+        if (t > 0.95) { col[i*3]=1.0; col[i*3+1]=0.85; col[i*3+2]=0.6; } // Orange giant
+        else if (t > 0.85) { col[i*3]=0.9; col[i*3+1]=0.92; col[i*3+2]=1.0; } // Blue-white
+        else { col[i*3]=0.7; col[i*3+1]=0.72; col[i*3+2]=0.78; } // Dim white
+        // Size variety: mostly tiny, a few bright ones
+        sizes[i] = Math.random() > 0.97 ? 1.5 + Math.random() * 1.5 : 0.4 + Math.random() * 0.5;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      geo.setAttribute('size', new THREE.Float32BufferAttribute(sizes, 1));
+      // Custom star shader for size variety
+      const starMat = new THREE.ShaderMaterial({
+        vertexShader: `
+          attribute float size;
+          varying vec3 vColor;
+          void main() {
+            vColor = color;
+            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            gl_PointSize = size * (300.0 / -mv.z);
+            gl_Position = projectionMatrix * mv;
+          }`,
+        fragmentShader: `
+          varying vec3 vColor;
+          void main() {
+            float d = length(gl_PointCoord - 0.5);
+            float alpha = smoothstep(0.5, 0.15, d) * 0.3;
+            // Bright core
+            float core = smoothstep(0.2, 0.0, d) * 0.4;
+            gl_FragColor = vec4(vColor, alpha + core);
+          }`,
+        vertexColors: true, transparent: true,
+        blending: THREE.AdditiveBlending, depthWrite: false,
+      });
+      scene.add(new THREE.Points(geo, starMat));
+    }
+
+    // ════════════════════════════════════════
+    //  BUILD SOLAR SYSTEM
+    // ════════════════════════════════════════
+    const bodies = [];
+    const clickTargets = [];
+    const orbitData = [];
+    const animatedMats = [];
+
+    function makeShaderMat(vs, fs, uniforms, opts = {}) {
+      const mat = new THREE.ShaderMaterial({
+        vertexShader: vs, fragmentShader: fs, uniforms,
+        transparent: !!opts.transparent,
+        blending: opts.blending || THREE.NormalBlending,
+        side: opts.side || THREE.FrontSide,
+        depthWrite: opts.depthWrite !== false,
+      });
+      if (uniforms.uTime) animatedMats.push(mat);
+      return mat;
+    }
+
+    // ── Generate Saturn ring texture with Cassini division ──
+    function makeRingTexture() {
+      const c = document.createElement('canvas');
+      c.width = 1024; c.height = 64;
+      const ctx = c.getContext('2d');
+      // Ring structure: multiple bands with gaps
+      const bands = [
+        { start: 0, end: 0.08, opacity: 0.1, color: [160,140,110] },  // D ring (faint)
+        { start: 0.08, end: 0.32, opacity: 0.6, color: [200,180,140] }, // C ring
+        { start: 0.32, end: 0.35, opacity: 0.15, color: [180,160,120] }, // Maxwell gap
+        { start: 0.35, end: 0.62, opacity: 0.85, color: [210,190,145] }, // B ring (brightest)
+        { start: 0.62, end: 0.67, opacity: 0.02, color: [100,90,70] },  // Cassini Division!
+        { start: 0.67, end: 0.88, opacity: 0.5, color: [195,175,135] }, // A ring
+        { start: 0.88, end: 0.89, opacity: 0.05, color: [150,130,100] }, // Encke gap
+        { start: 0.89, end: 0.95, opacity: 0.35, color: [185,165,125] }, // A ring outer
+        { start: 0.95, end: 1.0, opacity: 0.08, color: [170,150,115] },  // F ring (faint)
+      ];
+      for (const b of bands) {
+        const x0 = b.start * 1024, x1 = b.end * 1024;
+        for (let x = Math.floor(x0); x < Math.ceil(x1); x++) {
+          const t = (x - x0) / (x1 - x0);
+          // Add noise variation
+          const noise = Math.sin(x * 0.3) * 0.1 + Math.sin(x * 1.7) * 0.05;
+          const opacity = Math.max(0, Math.min(1, b.opacity + noise));
+          ctx.fillStyle = `rgba(${b.color[0]},${b.color[1]},${b.color[2]},${opacity})`;
+          ctx.fillRect(x, 0, 1, 64);
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.ClampToEdgeWrapping;
+      return tex;
+    }
+
+    const saturnRingTex = makeRingTexture();
+
+    for (const p of planets) {
+      const group = new THREE.Group();
+      group.name = p.id;
+      let mesh;
+
+      if (p.cat === 'star') {
+        // Sun with GPU shader
+        mesh = new THREE.Mesh(new THREE.SphereGeometry(p.r, 64, 64),
+          makeShaderMat(PLANET_VS, SUN_FS, { uTime:{value:0} }));
+        mesh.material.toneMapped = false;
+        group.add(mesh);
+
+        // Multi-layered corona
+        const cMat = makeShaderMat(GLOW_VS, CORONA_FS,
+          { uTime:{value:0}, uColor:{value:new THREE.Color(p.corona)}, uIntensity:{value:1.5} },
+          { transparent:true, blending:THREE.AdditiveBlending, side:THREE.BackSide, depthWrite:false });
+        group.add(new THREE.Mesh(new THREE.SphereGeometry(p.r*1.35, 64, 64), cMat));
+
+        // Outer corona (softer, wider)
+        const outerCorona = makeShaderMat(GLOW_VS, CORONA_FS,
+          { uTime:{value:0}, uColor:{value:new THREE.Color('#FF8800')}, uIntensity:{value:0.6} },
+          { transparent:true, blending:THREE.AdditiveBlending, side:THREE.BackSide, depthWrite:false });
+        group.add(new THREE.Mesh(new THREE.SphereGeometry(p.r*2.0, 32, 32), outerCorona));
+
+        // Soft glow halo
+        group.add(new THREE.Mesh(new THREE.SphereGeometry(p.r*2.5, 16, 16),
+          new THREE.MeshBasicMaterial({ color:new THREE.Color('#FFB040'), transparent:true, opacity:0.04, side:THREE.BackSide, blending:THREE.AdditiveBlending, depthWrite:false })));
+
+        group.add(new THREE.PointLight(new THREE.Color(p.color), 3, 0, 0.5));
+
+      } else {
+        // Planet with GPU shader
+        let fs, uniforms;
+        if (p.shader === 'earth') {
+          fs = EARTH_FS; uniforms = { uTime:{value:0} };
+        } else if (p.shader === 'gas') {
+          fs = GAS_FS;
+          const sp = p.shaderParams;
+          uniforms = { uTime:{value:0}, uColor1:{value:new THREE.Color(...sp.c1)}, uColor2:{value:new THREE.Color(...sp.c2)}, uColor3:{value:new THREE.Color(...sp.c3)}, uBands:{value:sp.bands}, uStormSize:{value:sp.storm} };
+        } else if (p.shader === 'venus') {
+          fs = VENUS_FS; uniforms = { uTime:{value:0} };
+        } else if (p.shader === 'mars') {
+          fs = MARS_FS; uniforms = { uTime:{value:0} };
+        } else if (p.shader === 'ice') {
+          fs = ICE_FS;
+          const sp = p.shaderParams;
+          uniforms = { uTime:{value:0}, uBaseColor:{value:new THREE.Color(...sp.base)}, uAccent:{value:new THREE.Color(...sp.accent)} };
+        } else {
+          fs = ROCKY_FS; uniforms = { uBaseColor:{value:new THREE.Color(...(p.shaderColor||[0.5,0.5,0.5]))} };
+        }
+        mesh = new THREE.Mesh(new THREE.SphereGeometry(p.r, 64, 64), makeShaderMat(PLANET_VS, fs, uniforms));
+        group.add(mesh);
+
+        // ── Cloud layer mesh for Earth (separate sphere with parallax) ──
+        if (p.id === 'earth') {
+          const cloudFS = NOISE + `
+            uniform float uTime;
+            varying vec2 vUv; varying vec3 vNormal; varying vec3 vWorldPos;
+            void main(){
+              vec2 uv = vUv;
+              vec3 N = normalize(vNormal);
+              vec3 L = normalize(-vWorldPos);
+              float NdL = max(dot(N, L), 0.0);
+              float diff = smoothstep(-0.02, 0.2, NdL);
+              float c1 = fbm(uv * vec2(6.0, 3.0) + uTime * 0.01);
+              float c2 = fbm(uv * vec2(10.0, 5.0) - uTime * 0.007 + 25.0);
+              float c3 = fbm(uv * vec2(3.0, 1.5) + uTime * 0.015 + 40.0);
+              float cloud = smoothstep(0.4, 0.7, c1) * 0.6 + smoothstep(0.45, 0.72, c2) * 0.3 + smoothstep(0.5, 0.75, c3) * 0.15;
+              cloud = clamp(cloud, 0.0, 1.0);
+              vec3 col = vec3(0.95, 0.97, 1.0) * (0.1 + diff * 0.9);
+              gl_FragColor = vec4(col, cloud * 0.6);
+            }`;
+          const cloudMat = makeShaderMat(PLANET_VS, cloudFS, { uTime:{value:0} },
+            { transparent: true, depthWrite: false });
+          const cloudMesh = new THREE.Mesh(new THREE.SphereGeometry(p.r * 1.015, 48, 48), cloudMat);
+          // Clouds rotate slightly faster than surface
+          cloudMesh.userData.cloudRotSpeed = 0.0003;
+          group.add(cloudMesh);
+          group.userData.cloudMesh = cloudMesh;
+        }
+
+        // Atmosphere with Rayleigh scattering
+        if (p.atm) {
+          group.add(new THREE.Mesh(new THREE.SphereGeometry(p.r * 1.08, 64, 64),
+            makeShaderMat(GLOW_VS, ATMO_FS,
+              { uColor:{value:new THREE.Color(p.atm.color)}, uIntensity:{value:p.atm.int} },
+              { transparent:true, blending:THREE.AdditiveBlending, side:THREE.BackSide, depthWrite:false })));
+        }
+
+        // Rings (Saturn gets the detailed texture, Uranus gets simple)
+        if (p.ring) {
+          if (p.id === 'saturn') {
+            const ringGeo = new THREE.RingGeometry(p.ring.inner, p.ring.outer, 128);
+            // Remap UVs for radial texture
+            const uvs = ringGeo.attributes.uv;
+            const ringPos = ringGeo.attributes.position;
+            for (let i = 0; i < uvs.count; i++) {
+              const x = ringPos.getX(i), z = ringPos.getZ(i);
+              const r = Math.sqrt(x*x + z*z);
+              const u = (r - p.ring.inner) / (p.ring.outer - p.ring.inner);
+              uvs.setXY(i, u, 0.5);
+            }
+            const rm = new THREE.Mesh(ringGeo,
+              new THREE.MeshBasicMaterial({
+                map: saturnRingTex, side: THREE.DoubleSide,
+                transparent: true, opacity: 0.9, depthWrite: false,
+              }));
+            rm.rotation.x = -Math.PI / 2;
+            group.add(rm);
+
+            // Ring shadow on planet (subtle dark band)
+            // Handled by the ring itself blocking light visually
+          } else {
+            const rm = new THREE.Mesh(new THREE.RingGeometry(p.ring.inner, p.ring.outer, 128),
+              new THREE.MeshBasicMaterial({ color:new THREE.Color(p.ring.color), side:THREE.DoubleSide, transparent:true, opacity:0.55, depthWrite:false }));
+            rm.rotation.x = -Math.PI / 2;
+            group.add(rm);
+          }
+        }
+      }
+
+      // Moons
+      const moonMeshes = [];
+      if (p.moons) {
+        for (const m of p.moons) {
+          const mm = new THREE.Mesh(new THREE.SphereGeometry(m.r, 24, 24),
+            makeShaderMat(PLANET_VS, ROCKY_FS, { uBaseColor:{value:new THREE.Color(...m.color)} }));
+          const a = Math.random() * Math.PI * 2;
+          mm.position.set(Math.cos(a)*m.orbit, 0, Math.sin(a)*m.orbit);
+          group.add(mm);
+          moonMeshes.push({ mesh:mm, orbit:m.orbit, speed:0.15+Math.random()*0.25, angle:a });
+        }
+      }
+
+      // Orbit line
+      let oAngle = Math.random() * Math.PI * 2;
+      if (p.orbit > 0) {
+        group.position.set(Math.cos(oAngle)*p.orbit, 0, Math.sin(oAngle)*p.orbit);
+        const pts = [];
+        for (let i = 0; i < 128; i++) { const a = (i/128)*Math.PI*2; pts.push(Math.cos(a)*p.orbit, 0, Math.sin(a)*p.orbit); }
+        const og = new THREE.BufferGeometry();
+        og.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+        scene.add(new THREE.LineLoop(og, new THREE.LineBasicMaterial({ color:0x00d4f0, transparent:true, opacity:0.04 })));
+      }
+
+      if (p.tilt) mesh.rotation.z = (p.tilt * Math.PI) / 180;
+
+      // Label
+      const le = document.createElement('div'); le.className = 'planet-label';
+      le.innerHTML = `<div class="label-line"></div><div class="label-text">${p.name === 'The Sun' ? 'SOL' : p.name.toUpperCase()}</div>`;
+      const label = new CSS2DObject(le);
+      label.position.set(0, p.r*1.5+1, 0);
+      group.add(label);
+
+      // Click target
+      const cs = new THREE.Mesh(new THREE.SphereGeometry(p.r*1.3, 8, 8), new THREE.MeshBasicMaterial({ visible:false }));
+      cs.userData.planetId = p.id;
+      group.add(cs); clickTargets.push(cs);
+
+      scene.add(group);
+      bodies.push({ p, group, mesh, moonMeshes });
+      orbitData.push({ group, orbit:p.orbit, angle:oAngle, speed: p.orbit > 0 ? 0.12/Math.sqrt(p.orbit/10) : 0 });
+    }
+
+    // ── Asteroid Belt ──
+    {
+      const geo = new THREE.SphereGeometry(1, 6, 6);
+      const mat = new THREE.MeshStandardMaterial({ color:'#555', roughness:0.95 });
+      const belt = new THREE.InstancedMesh(geo, mat, 2000);
+      const d = new THREE.Object3D();
+      for (let i = 0; i < 2000; i++) {
+        const a = Math.random()*Math.PI*2, r = 35+Math.random()*13;
+        d.position.set(Math.cos(a)*r, (Math.random()-0.5)*1.5, Math.sin(a)*r);
+        const s = 0.03+Math.random()*0.15;
+        d.scale.set(s,s,s); d.rotation.set(Math.random()*Math.PI, Math.random()*Math.PI, 0);
+        d.updateMatrix(); belt.setMatrixAt(i, d.matrix);
+      }
+      belt.instanceMatrix.needsUpdate = true;
+      scene.add(belt);
+    }
+
+    // ── Hyperspace ──
+    let streakMat, tunnelMat;
+    const hyperspaceGroup = new THREE.Group();
+    hyperspaceGroup.visible = false;
+    {
+      const N = 4000, TL = 80;
+      const pos = new Float32Array(N*3), lives = new Float32Array(N), speeds = new Float32Array(N), dirs = new Float32Array(N*3);
+      for (let i = 0; i < N; i++) {
+        const a = Math.random()*Math.PI*2, r = 1+Math.random()*12;
+        pos[i*3]=Math.cos(a)*r; pos[i*3+1]=Math.sin(a)*r; pos[i*3+2]=(Math.random()-0.5)*TL;
+        lives[i]=Math.random(); speeds[i]=0.3+Math.random()*0.7;
+        dirs[i*3]=(Math.random()-0.5)*0.1; dirs[i*3+1]=(Math.random()-0.5)*0.1; dirs[i*3+2]=-1;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('aLife', new THREE.Float32BufferAttribute(lives, 1));
+      geo.setAttribute('aSpeed', new THREE.Float32BufferAttribute(speeds, 1));
+      geo.setAttribute('aDirection', new THREE.Float32BufferAttribute(dirs, 3));
+      streakMat = new THREE.ShaderMaterial({
+        vertexShader:HYPER_VS, fragmentShader:HYPER_FS,
+        uniforms:{ uIntensity:{value:0}, uTime:{value:0}, uColorInner:{value:new THREE.Color('#CCDDFF')}, uColorOuter:{value:new THREE.Color('#4488FF')} },
+        transparent:true, blending:THREE.AdditiveBlending, depthWrite:false,
+      });
+      hyperspaceGroup.add(new THREE.Points(geo, streakMat));
+      const tp = [];
+      for (let i=0;i<=20;i++) tp.push(new THREE.Vector3(0,0,-TL*(i/20)+TL/2));
+      tunnelMat = new THREE.MeshBasicMaterial({ color:'#1133AA', transparent:true, opacity:0, side:THREE.BackSide, depthWrite:false });
+      hyperspaceGroup.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(tp),64,4,32,false), tunnelMat));
+    }
+    scene.add(hyperspaceGroup);
+
+    // ── Audio ──
+    const audio = {
+      ctx:null,
+      init(){
+        if(this.ctx) return; this.ctx=new AudioContext();
+        this.master=this.ctx.createGain(); this.master.gain.value=0.5; this.master.connect(this.ctx.destination);
+        this.amb=this.ctx.createGain(); this.amb.gain.value=0.25; this.amb.connect(this.master);
+        this.sfx=this.ctx.createGain(); this.sfx.gain.value=0.6; this.sfx.connect(this.master);
+        const c=this.ctx;
+        const b=c.createOscillator(); b.type='sine'; b.frequency.value=40;
+        const bg=c.createGain(); bg.gain.value=0.12; b.connect(bg); bg.connect(this.amb); b.start();
+        const m=c.createOscillator(); m.type='sine'; m.frequency.value=120;
+        const mg=c.createGain(); mg.gain.value=0.04; m.connect(mg); mg.connect(this.amb); m.start();
+        const l=c.createOscillator(); l.type='sine'; l.frequency.value=0.08;
+        const lg=c.createGain(); lg.gain.value=8; l.connect(lg); lg.connect(m.frequency); l.start();
+        const buf=c.createBuffer(1,c.sampleRate*2,c.sampleRate);
+        const d=buf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*0.015;
+        const n=c.createBufferSource(); n.buffer=buf; n.loop=true;
+        const nf=c.createBiquadFilter(); nf.type='bandpass'; nf.frequency.value=2000; nf.Q.value=0.5;
+        const ng=c.createGain(); ng.gain.value=0.3; n.connect(nf); nf.connect(ng); ng.connect(this.amb); n.start();
+      },
+      _sweep(sf,ef,dur,type){
+        if(!this.ctx) return; const c=this.ctx, now=c.currentTime;
+        const o=c.createOscillator(); o.type=type; o.frequency.setValueAtTime(sf,now); o.frequency.exponentialRampToValueAtTime(ef,now+dur);
+        const g=c.createGain(); g.gain.setValueAtTime(0.001,now); g.gain.linearRampToValueAtTime(0.15,now+dur*0.3); g.gain.exponentialRampToValueAtTime(0.001,now+dur);
+        o.connect(g); g.connect(this.sfx); o.start(now); o.stop(now+dur);
+      },
+      engage(){this._sweep(200,2000,1.5,'sawtooth');},
+      exit(){this._sweep(2000,100,1.0,'sine');},
+      chime(){
+        if(!this.ctx) return; const c=this.ctx, now=c.currentTime;
+        [800,1200].forEach((f,i)=>{
+          const o=c.createOscillator(); o.type='sine'; o.frequency.value=f;
+          const g=c.createGain(); g.gain.setValueAtTime(0,now+i*0.15); g.gain.linearRampToValueAtTime(0.12,now+i*0.15+0.05); g.gain.exponentialRampToValueAtTime(0.001,now+i*0.15+0.8);
+          o.connect(g); g.connect(this.sfx); o.start(now+i*0.15); o.stop(now+i*0.15+0.8);
+        });
+      },
+      click(){
+        if(!this.ctx) return; const c=this.ctx, now=c.currentTime;
+        const o=c.createOscillator(); o.type='sine'; o.frequency.value=900;
+        const g=c.createGain(); g.gain.setValueAtTime(0.06,now); g.gain.exponentialRampToValueAtTime(0.001,now+0.06);
+        o.connect(g); g.connect(this.sfx); o.start(now); o.stop(now+0.06);
+      },
+    };
+    document.addEventListener('click', ()=>audio.init(), {once:true});
+
+    // ── Raycaster ──
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+    renderer.domElement.addEventListener('click', (e) => {
+      if(flying) return;
+      mouse.x=(e.clientX/innerWidth)*2-1; mouse.y=-(e.clientY/innerHeight)*2+1;
+      raycaster.setFromCamera(mouse, camera);
+      const hits = raycaster.intersectObjects(clickTargets);
+      if(hits.length>0){audio.init(); audio.click(); flyTo(hits[0].object.userData.planetId);}
+    });
+
+    // ── HUD ──
+    const listEl = document.getElementById('planet-list');
+    const panelEl = document.getElementById('data-panel');
+    const navStateEl = document.getElementById('nav-state');
+    let activeBtn = null;
+
+    function showPanel(p) {
+      panelEl.innerHTML = `
+        <div class="panel-header"><div class="panel-name">${p.name}</div><div class="panel-tagline">${p.tag}</div></div>
+        <div class="panel-facts">${p.facts.map(([l,v])=>`<div class="fact"><span class="fact-label">${l}</span><span class="fact-value">${v}</span></div>`).join('')}</div>`;
+      panelEl.classList.add('visible');
+    }
+    for (const { p } of bodies) {
+      const btn = document.createElement('button');
+      btn.className = 'planet-btn';
+      btn.textContent = p.name === 'The Sun' ? 'Sol' : p.name;
+      btn.onclick = () => { audio.init(); audio.click(); flyTo(p.id); };
+      btn.dataset.id = p.id;
+      listEl.appendChild(btn);
+    }
+
+    // ── Fly-To ──
+    let flying = false;
+    let trackingGroup = null; // Planet group to track with camera
+    function flyTo(id) {
+      if(flying) return;
+      const entry = bodies.find(b=>b.p.id===id);
+      if(!entry) return;
+      flying=true; trackingGroup=null; panelEl.classList.remove('visible'); controls.enabled=false;
+      if(activeBtn) activeBtn.classList.remove('active');
+      activeBtn=listEl.querySelector(`[data-id="${id}"]`);
+      if(activeBtn) activeBtn.classList.add('active');
+      const pos=entry.group.position, d=entry.p.dist;
+      const endCam={x:pos.x+d*0.5,y:pos.y+d*0.4,z:pos.z+d};
+      const startCam=camera.position.clone(), startTgt=controls.target.clone(), tgt=pos.clone();
+      const far=startCam.distanceTo(pos)>15;
+
+      if(far){
+        navStateEl.textContent='INITIATING JUMP'; audio.engage();
+        const t0=performance.now();
+        const mx=(startCam.x+endCam.x)/2, my=(startCam.y+endCam.y)/2+5, mz=(startCam.z+endCam.z)/2;
+        (function step(){
+          const el=performance.now()-t0;
+          if(el<1500){
+            const t=el/1500, e=t*t;
+            streakMat.uniforms.uIntensity.value=e; tunnelMat.opacity=e*0.15;
+            hyperspaceGroup.visible=true; hyperspaceGroup.position.copy(camera.position); hyperspaceGroup.quaternion.copy(camera.quaternion);
+            camera.position.x=startCam.x-(endCam.x-startCam.x)*0.05*e; camera.position.y=startCam.y+2*e; camera.position.z=startCam.z-(endCam.z-startCam.z)*0.05*e;
+            requestAnimationFrame(step);
+          } else if(el<3500){
+            const t=(el-1500)/2000;
+            streakMat.uniforms.uIntensity.value=1; tunnelMat.opacity=0.15;
+            hyperspaceGroup.position.copy(camera.position); hyperspaceGroup.quaternion.copy(camera.quaternion);
+            camera.position.set(startCam.x+(mx-startCam.x)*t,startCam.y+(my-startCam.y)*t,startCam.z+(mz-startCam.z)*t);
+            navStateEl.textContent=`${entry.p.name.toUpperCase()}`;
+            requestAnimationFrame(step);
+          } else if(el<5500){
+            const t=(el-3500)/2000, e=t<0.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+            streakMat.uniforms.uIntensity.value=Math.max(0,1-t*1.5); tunnelMat.opacity=Math.max(0,0.15*(1-t*1.5));
+            hyperspaceGroup.position.copy(camera.position); hyperspaceGroup.quaternion.copy(camera.quaternion);
+            camera.position.set(mx+(endCam.x-mx)*e,my+(endCam.y-my)*e,mz+(endCam.z-mz)*e);
+            controls.target.set(startTgt.x+(tgt.x-startTgt.x)*e,startTgt.y+(tgt.y-startTgt.y)*e,startTgt.z+(tgt.z-startTgt.z)*e);
+            if(t<0.2) navStateEl.textContent=`ARRIVING`; else navStateEl.textContent='';
+            if(t>0.1&&t<0.15) audio.exit();
+            requestAnimationFrame(step);
+          } else {
+            hyperspaceGroup.visible=false; streakMat.uniforms.uIntensity.value=0; tunnelMat.opacity=0;
+            camera.position.set(endCam.x,endCam.y,endCam.z); controls.target.copy(tgt);
+            controls.enabled=true; flying=false; navStateEl.textContent='';
+            trackingGroup=entry.group; showPanel(entry.p); audio.chime();
+          }
+        })();
+      } else {
+        const t0=performance.now();
+        (function step(){
+          const t=Math.min((performance.now()-t0)/2000,1), e=t<0.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+          camera.position.set(startCam.x+(endCam.x-startCam.x)*e,startCam.y+(endCam.y-startCam.y)*e,startCam.z+(endCam.z-startCam.z)*e);
+          controls.target.set(startTgt.x+(tgt.x-startTgt.x)*e,startTgt.y+(tgt.y-startTgt.y)*e,startTgt.z+(tgt.z-startTgt.z)*e);
+          if(t<1) requestAnimationFrame(step);
+          else { controls.enabled=true; flying=false; trackingGroup=entry.group; showPanel(entry.p); audio.chime(); }
+        })();
+      }
+    }
+
+    // ── Animation Loop ──
+    const debugEl = document.getElementById('debug');
+    let frames=0, lastT=performance.now(), prevTime=performance.now();
+
+    // Find sun group for lens flare animation
+    const sunEntry = bodies.find(b => b.p.id === 'sol');
+
+    function animate(){
+      requestAnimationFrame(animate);
+      const now=performance.now(), delta=(now-prevTime)/1000, elapsed=now/1000;
+      prevTime=now;
+
+      // Update all animated shader materials
+      for(const mat of animatedMats) mat.uniforms.uTime.value=elapsed;
+
+      for(const {p, group, mesh, moonMeshes} of bodies){
+        if(p.rot) mesh.rotation.y+=delta*(Math.PI*2)/(p.rot*3.6);
+
+        // Rotate cloud layer independently
+        if(group.userData.cloudMesh){
+          group.userData.cloudMesh.rotation.y += delta * group.userData.cloudMesh.userData.cloudRotSpeed;
+        }
+
+        for(const m of moonMeshes){ m.angle+=delta*m.speed; m.mesh.position.set(Math.cos(m.angle)*m.orbit,0,Math.sin(m.angle)*m.orbit); }
+      }
+
+      if(!flying) {
+        // Track camera offset before orbit update
+        let camOffset = null;
+        if(trackingGroup) camOffset = camera.position.clone().sub(trackingGroup.position);
+        for(const o of orbitData){ if(o.orbit>0){ o.angle+=delta*o.speed; o.group.position.set(Math.cos(o.angle)*o.orbit,0,Math.sin(o.angle)*o.orbit); }}
+        // Move camera + target with the tracked planet
+        if(trackingGroup && camOffset){
+          camera.position.copy(trackingGroup.position).add(camOffset);
+          controls.target.copy(trackingGroup.position);
+        }
+      }
+
+      if(hyperspaceGroup.visible){
+        streakMat.uniforms.uTime.value=elapsed;
+        hyperspaceGroup.children[0].rotation.z+=delta*0.15*streakMat.uniforms.uIntensity.value;
+      }
+
+      controls.update();
+      composer.render();
+      labelRenderer.render(scene, camera);
+
+      frames++;
+      if(now-lastT>1000){ debugEl.textContent=`${Math.round(frames*1000/(now-lastT))} FPS · ${renderer.info.render.calls} draws`; frames=0; lastT=now; }
+    }
+    animate();
+
+    controls.target.set(0,0,0);
+    showPanel(planets[0]);
+
+    } catch(e) {
+      console.error(e);
+      document.getElementById('error-display').style.display='block';
+      document.getElementById('error-display').textContent=e.message+'\n'+e.stack;
+    }
+  </script>
+</body>
+</html>

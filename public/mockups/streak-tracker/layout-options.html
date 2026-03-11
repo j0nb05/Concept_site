@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Layout Options — Feature Prioritization</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --bg1: #1a1040; --bg2: #2d1b69; --card: rgba(255,255,255,0.07);
+    --gold: #ffd200; --orange: #ff8c00; --pink: #ff6b9d;
+    --cyan: #00e5ff; --green: #69f0ae; --purple: #b388ff;
+  }
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: linear-gradient(160deg, var(--bg1), var(--bg2), #1a0a3e);
+    color: #e0e0e0; min-height: 100vh; padding: 20px 14px 60px;
+  }
+  .page-title {
+    text-align: center; font-family: 'Fredoka One', cursive; font-size: 1.6rem;
+    background: linear-gradient(90deg, var(--gold), var(--orange), var(--pink));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 4px;
+  }
+  .page-sub { text-align: center; color: #8877aa; font-size: 0.8rem; margin-bottom: 36px; line-height: 1.5; }
+  .container { max-width: 540px; margin: 0 auto; }
+
+  /* Option labels */
+  .option-header {
+    text-align: center; margin-bottom: 16px;
+  }
+  .option-tag {
+    display: inline-block; font-family: 'Fredoka One', cursive; font-size: 0.6rem;
+    padding: 3px 10px; border-radius: 20px; text-transform: uppercase; letter-spacing: 2px;
+    margin-bottom: 6px;
+  }
+  .option-name {
+    font-family: 'Fredoka One', cursive; font-size: 1.25rem;
+  }
+  .option-philosophy {
+    font-size: 0.78rem; color: #9988cc; line-height: 1.5; max-width: 440px;
+    margin: 6px auto 0; text-align: center;
+  }
+  .option-features {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
+    margin-top: 10px;
+  }
+  .feat-tag {
+    font-size: 0.55rem; font-weight: 700; padding: 3px 8px; border-radius: 6px;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .feat-tag.primary { background: rgba(255,210,0,0.15); color: var(--gold); }
+  .feat-tag.secondary { background: rgba(255,255,255,0.05); color: #665599; }
+  .feat-tag.removed { background: rgba(255,100,100,0.1); color: #ff6b6b; text-decoration: line-through; }
+
+  /* Divider */
+  .big-divider {
+    border: none; border-top: 1px solid rgba(255,255,255,0.08);
+    margin: 48px auto; max-width: 160px;
+  }
+
+  /* ===== SHARED MOCK ELEMENTS ===== */
+  .mock { position: relative; }
+  .mock-card {
+    background: var(--card); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 18px; padding: 16px 14px; margin-bottom: 12px;
+    backdrop-filter: blur(12px); position: relative; overflow: hidden;
+  }
+  .mock-card::before {
+    content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+    background: radial-gradient(circle at 30% 30%, rgba(255,210,0,0.03), transparent 60%);
+    pointer-events: none;
+  }
+  .mock-card-title {
+    font-family: 'Fredoka One', cursive; font-size: 0.7rem; color: var(--purple);
+    text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px;
+  }
+
+  /* Shaft card mock */
+  .shaft-row { display: flex; gap: 10px; margin-bottom: 12px; }
+  .shaft-mock {
+    flex: 1; background: var(--card); border: 2px solid rgba(255,255,255,0.08);
+    border-radius: 16px; padding: 12px 10px; text-align: center;
+  }
+  .shaft-mock.active { border-color: var(--gold); box-shadow: 0 0 12px rgba(255,210,0,0.1); }
+  .shaft-mock .sm-name { font-family: 'Fredoka One', cursive; font-size: 0.75rem; color: #ddd; margin-bottom: 1px; }
+  .shaft-mock .sm-level { font-size: 0.55rem; color: #8877aa; margin-bottom: 4px; }
+  .shaft-mock .sm-days { font-family: 'Fredoka One', cursive; font-size: 1.3rem; background: linear-gradient(180deg, #fff, var(--gold)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; line-height: 1; margin-bottom: 1px; }
+  .shaft-mock .sm-label { font-size: 0.5rem; color: rgba(255,255,255,0.5); font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+  .shaft-mock .sm-bar { height: 28px; background: rgba(255,255,255,0.03); border-radius: 6px; margin: 4px auto; width: 85%; }
+  .shaft-mock .sm-pct { font-family: 'Fredoka One', cursive; font-size: 0.65rem; color: var(--green); }
+  .shaft-mock .sm-best { font-size: 0.5rem; color: var(--orange); margin-top: 2px; }
+
+  /* Foundation mini */
+  .foundation-mini {
+    display: flex; align-items: center; gap: 10px; padding: 10px 14px;
+    background: linear-gradient(135deg, rgba(255,210,0,0.05), rgba(255,140,0,0.02));
+    border: 1px solid rgba(255,210,0,0.1); border-radius: 14px; margin-bottom: 12px;
+  }
+  .fm-icon { font-size: 1.4rem; }
+  .fm-info { flex: 1; }
+  .fm-level { font-family: 'Fredoka One', cursive; font-size: 0.75rem; color: var(--gold); }
+  .fm-bar { height: 5px; background: rgba(255,255,255,0.08); border-radius: 3px; margin-top: 4px; overflow: hidden; }
+  .fm-bar-fill { height: 100%; background: linear-gradient(90deg, var(--gold), var(--orange)); border-radius: 3px; }
+  .fm-xp { font-size: 0.55rem; color: #8877aa; margin-top: 2px; }
+
+  /* Trend summary */
+  .trend-mini { margin-bottom: 12px; }
+  .trend-bars { display: flex; align-items: flex-end; gap: 3px; height: 36px; margin-bottom: 6px; }
+  .trend-bar { flex: 1; border-radius: 2px 2px 0 0; min-height: 3px; }
+  .trend-bar.past { background: linear-gradient(180deg, var(--gold), var(--orange)); opacity: 0.65; }
+  .trend-bar.now { background: linear-gradient(180deg, var(--green), var(--cyan)); box-shadow: 0 0 6px rgba(105,240,174,0.3); }
+  .trend-meta { display: flex; justify-content: space-between; align-items: center; }
+  .trend-meta-left { font-size: 0.6rem; color: #8877aa; }
+  .trend-meta-left strong { color: var(--gold); }
+  .trend-arrow { font-size: 0.6rem; font-weight: 700; color: var(--green); background: rgba(105,240,174,0.1); padding: 2px 7px; border-radius: 6px; }
+
+  /* Stats row */
+  .stats-row { display: flex; gap: 8px; margin-bottom: 10px; }
+  .stat-box { flex: 1; background: rgba(255,255,255,0.04); border-radius: 12px; padding: 10px 6px; text-align: center; }
+  .stat-box .val { font-family: 'Fredoka One', cursive; font-size: 1.1rem; background: linear-gradient(180deg, #fff, var(--gold)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .stat-box .lbl { font-size: 0.5rem; color: #8877aa; text-transform: uppercase; letter-spacing: 0.5px; }
+  .stat-box.best .val { background: linear-gradient(180deg, var(--orange), var(--gold)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+  /* Progress bar */
+  .progress-track { height: 8px; background: rgba(255,255,255,0.06); border-radius: 4px; margin-bottom: 10px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--gold), var(--green)); border-radius: 4px; }
+
+  /* Motivation */
+  .motivation { text-align: center; font-size: 0.8rem; color: #bbaadd; font-weight: 600; padding: 6px 0; }
+
+  /* Quote */
+  .quote-mini {
+    text-align: center; font-size: 0.75rem; font-style: italic; color: #9988cc;
+    padding: 10px 16px; background: rgba(179,136,255,0.05); border-radius: 12px;
+    border: 1px solid rgba(179,136,255,0.08); margin-bottom: 12px;
+  }
+  .quote-author { font-style: normal; font-size: 0.6rem; color: #665599; margin-top: 4px; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 4px; margin-bottom: 12px; }
+  .tab-mock {
+    flex: 1; text-align: center; padding: 8px 4px;
+    background: rgba(255,255,255,0.04); border: 1.5px solid transparent;
+    border-radius: 10px; font-weight: 800; font-size: 0.6rem; color: #554488;
+    text-transform: uppercase; letter-spacing: 0.3px;
+  }
+  .tab-mock.active { border-color: var(--gold); color: var(--gold); }
+
+  /* Check-in mini */
+  .checkin-mini {
+    background: linear-gradient(135deg, rgba(255,210,0,0.06), rgba(255,140,0,0.03));
+    border: 1px solid rgba(255,210,0,0.1); border-radius: 14px;
+    padding: 12px; text-align: center; margin-bottom: 12px;
+  }
+  .checkin-q { font-family: 'Fredoka One', cursive; font-size: 0.8rem; color: #ddd; margin-bottom: 8px; }
+  .checkin-moods { display: flex; justify-content: center; gap: 8px; margin-bottom: 6px; }
+  .mood-circle {
+    width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,0.05);
+    border: 1.5px solid rgba(255,255,255,0.1); display: flex; align-items: center;
+    justify-content: center; font-size: 1rem;
+  }
+  .mood-circle.sel { border-color: var(--gold); background: rgba(255,210,0,0.1); }
+  .checkin-btn {
+    display: inline-block; padding: 6px 18px; border-radius: 10px; font-family: 'Fredoka One', cursive;
+    font-size: 0.65rem; background: linear-gradient(135deg, var(--gold), var(--orange)); color: #1a1040;
+  }
+
+  /* Feed */
+  .feed-mock {
+    background: var(--card); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 14px; padding: 10px; position: relative;
+  }
+  .feed-mock-title { font-family: 'Fredoka One', cursive; font-size: 0.6rem; color: #9988cc; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .feed-mock-item { display: flex; gap: 5px; margin-bottom: 6px; align-items: flex-start; }
+  .feed-mock-item .fi-icon { font-size: 0.7rem; }
+  .feed-mock-item .fi-text { font-size: 0.55rem; color: #bbb; line-height: 1.3; }
+  .feed-mock-item .fi-name { color: var(--gold); font-weight: 700; }
+  .feed-mock-item .fi-time { font-size: 0.45rem; color: #554488; }
+
+  /* Leaderboard mini */
+  .lb-mini { margin-bottom: 8px; }
+  .lb-row-mini {
+    display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+    border-radius: 10px; margin-bottom: 4px;
+  }
+  .lb-row-mini.gold { background: rgba(255,210,0,0.08); border: 1px solid rgba(255,210,0,0.12); }
+  .lb-row-mini.silver { background: rgba(255,255,255,0.03); }
+  .lb-rank { font-family: 'Fredoka One', cursive; font-size: 1rem; width: 24px; text-align: center; }
+  .lb-name { font-family: 'Fredoka One', cursive; font-size: 0.7rem; color: #ddd; flex: 1; }
+  .lb-score { font-family: 'Fredoka One', cursive; font-size: 0.8rem; color: var(--gold); }
+
+  /* Challenge preview */
+  .challenge-row { display: flex; gap: 8px; margin-bottom: 6px; }
+  .challenge-pill {
+    flex: 1; display: flex; align-items: center; gap: 6px;
+    background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 10px; padding: 8px 10px; font-size: 0.65rem; color: #bbaadd;
+  }
+  .challenge-pill .cp-icon { font-size: 0.9rem; }
+  .challenge-pill.done { border-color: rgba(105,240,174,0.2); background: rgba(105,240,174,0.04); }
+  .challenge-pill.done::after { content: '✓'; color: var(--green); font-weight: 800; margin-left: auto; }
+
+  /* Today actions */
+  .today-actions {
+    background: linear-gradient(135deg, rgba(0,229,255,0.05), rgba(105,240,174,0.03));
+    border: 1px solid rgba(0,229,255,0.1); border-radius: 16px;
+    padding: 14px; margin-bottom: 12px;
+  }
+  .today-title { font-family: 'Fredoka One', cursive; font-size: 0.75rem; color: var(--cyan); margin-bottom: 10px; }
+  .today-item {
+    display: flex; align-items: center; gap: 8px; padding: 6px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.03); font-size: 0.7rem; color: #bbb;
+  }
+  .today-item:last-child { border-bottom: none; }
+  .today-item .ti-icon { font-size: 0.9rem; }
+  .today-item .ti-action { font-weight: 700; color: var(--gold); font-size: 0.6rem; margin-left: auto; }
+
+  /* Collapsed section */
+  .collapsed-bar {
+    display: flex; align-items: center; gap: 8px; padding: 10px 14px;
+    background: rgba(255,255,255,0.03); border-radius: 12px; margin-bottom: 8px;
+    cursor: pointer;
+  }
+  .collapsed-bar .cb-icon { font-size: 0.7rem; color: #554488; }
+  .collapsed-bar .cb-text { font-family: 'Fredoka One', cursive; font-size: 0.65rem; color: #665599; }
+  .collapsed-bar .cb-arrow { margin-left: auto; font-size: 0.5rem; color: #554488; }
+
+  /* Split layout */
+  .split { display: flex; gap: 10px; margin-bottom: 12px; align-items: stretch; }
+  .split-left { flex: 1; min-width: 0; }
+  .split-right { width: 155px; flex-shrink: 0; }
+
+  /* Hero section */
+  .hero-card {
+    background: linear-gradient(135deg, rgba(255,210,0,0.08), rgba(255,140,0,0.04));
+    border: 1px solid rgba(255,210,0,0.15); border-radius: 20px;
+    padding: 20px 18px; text-align: center; margin-bottom: 14px;
+  }
+  .hero-name { font-family: 'Fredoka One', cursive; font-size: 0.85rem; color: #ddd; margin-bottom: 2px; }
+  .hero-streak { font-family: 'Fredoka One', cursive; font-size: 2.4rem; background: linear-gradient(180deg, #fff, var(--gold)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; line-height: 1; }
+  .hero-label { font-size: 0.6rem; color: rgba(255,255,255,0.5); font-weight: 700; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 6px; }
+  .hero-sub { display: flex; justify-content: center; gap: 16px; font-size: 0.65rem; color: #8877aa; }
+  .hero-sub strong { color: var(--gold); }
+
+  /* Annotation */
+  .anno {
+    position: relative; padding: 2px 0;
+  }
+  .anno-label {
+    position: absolute; right: -4px; top: -8px; font-size: 0.45rem; font-weight: 800;
+    color: var(--pink); background: rgba(255,107,157,0.15); padding: 1px 5px;
+    border-radius: 4px; text-transform: uppercase; letter-spacing: 1px; z-index: 2;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="page-title">3 Layout Approaches</div>
+<div class="page-sub">Same features, different priorities. Which one best serves the journey?</div>
+
+<!-- ======================================================================== -->
+<!-- OPTION A: PERSONAL JOURNEY FIRST -->
+<!-- ======================================================================== -->
+<div class="option-header">
+  <div class="option-tag" style="background:rgba(255,210,0,0.15);color:var(--gold);">Option A</div>
+  <div class="option-name" style="color:var(--gold);">Personal Journey First</div>
+  <div class="option-philosophy">
+    YOUR progress is the hero. The first thing you see is your streak, your growth, and what you can do today. Squad stuff exists but doesn't dominate. Best for intrinsic motivation.
+  </div>
+  <div class="option-features">
+    <span class="feat-tag primary">Your streak</span>
+    <span class="feat-tag primary">Foundation</span>
+    <span class="feat-tag primary">Daily action</span>
+    <span class="feat-tag primary">Trend</span>
+    <span class="feat-tag secondary">Squad feed</span>
+    <span class="feat-tag secondary">Leaderboard</span>
+    <span class="feat-tag removed">Quote banner</span>
+    <span class="feat-tag removed">Weekly recap</span>
+  </div>
+</div>
+
+<div class="mock" style="margin-top:20px;">
+  <!-- Hero: YOUR streak big and bold -->
+  <div class="hero-card">
+    <div class="hero-name">Phil's Streak</div>
+    <div class="hero-streak">14</div>
+    <div class="hero-label">days strong</div>
+    <div class="hero-sub">
+      <span>Best: <strong>27d</strong></span>
+      <span>Goal: <strong>90d</strong></span>
+      <span>Foundation: <strong>Lv.5</strong></span>
+    </div>
+    <div style="margin-top:10px;">
+      <div class="progress-track"><div class="progress-fill" style="width:16%"></div></div>
+    </div>
+    <div class="motivation">💪 Keep pushing — you're building something unstoppable.</div>
+  </div>
+
+  <!-- Foundation + Trend side by side -->
+  <div style="display:flex;gap:10px;margin-bottom:12px;">
+    <div style="flex:1;">
+      <div class="foundation-mini">
+        <div class="fm-icon">⚔️</div>
+        <div class="fm-info">
+          <div class="fm-level">Lv.5 Forged</div>
+          <div class="fm-bar"><div class="fm-bar-fill" style="width:62%"></div></div>
+          <div class="fm-xp">231 / 350 XP</div>
+        </div>
+      </div>
+    </div>
+    <div style="flex:1;">
+      <div class="foundation-mini" style="background:linear-gradient(135deg, rgba(105,240,174,0.05), rgba(0,229,255,0.02)); border-color:rgba(105,240,174,0.1);">
+        <div class="fm-icon">📈</div>
+        <div class="fm-info">
+          <div class="fm-level" style="color:var(--green);">Streaks Growing</div>
+          <div class="trend-bars" style="height:24px;margin-top:4px;">
+            <div class="trend-bar past" style="height:30%"></div>
+            <div class="trend-bar past" style="height:67%"></div>
+            <div class="trend-bar past" style="height:100%"></div>
+            <div class="trend-bar now" style="height:52%"></div>
+          </div>
+          <div class="fm-xp">8d → 18d → 27d → <span style="color:var(--green)">14d</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Today's Actions -->
+  <div class="today-actions">
+    <div class="today-title">⚡ Today</div>
+    <div class="today-item"><span class="ti-icon">📋</span> Log your mood & energy <span class="ti-action">Check In →</span></div>
+    <div class="today-item"><span class="ti-icon">🔥</span> Try a challenge <span class="ti-action">Browse →</span></div>
+    <div class="today-item"><span class="ti-icon">🧘</span> Suggested: Morning Stretch <span class="ti-action">Do It →</span></div>
+  </div>
+
+  <!-- Compact squad strip -->
+  <div class="shaft-row">
+    <div class="shaft-mock active">
+      <div class="sm-name">Phil</div>
+      <div class="sm-days">14</div><div class="sm-label">days</div>
+      <div class="sm-pct">16%</div>
+    </div>
+    <div class="shaft-mock">
+      <div class="sm-name">Marcus</div>
+      <div class="sm-days">8</div><div class="sm-label">days</div>
+      <div class="sm-pct">9%</div>
+    </div>
+  </div>
+
+  <!-- Tabs: fewer, focused -->
+  <div class="tabs">
+    <div class="tab-mock active">🏆 Badges</div>
+    <div class="tab-mock">🔥 Challenges</div>
+    <div class="tab-mock">📈 Growth</div>
+    <div class="tab-mock">💬 Chat</div>
+  </div>
+
+  <!-- Collapsed extras -->
+  <div class="collapsed-bar"><span class="cb-icon">🏆</span><span class="cb-text">Leaderboard</span><span class="cb-arrow">▶</span></div>
+  <div class="collapsed-bar"><span class="cb-icon">🗓️</span><span class="cb-text">Heat Map</span><span class="cb-arrow">▶</span></div>
+</div>
+
+<hr class="big-divider">
+
+<!-- ======================================================================== -->
+<!-- OPTION B: GROWTH STORY -->
+<!-- ======================================================================== -->
+<div class="option-header">
+  <div class="option-tag" style="background:rgba(105,240,174,0.15);color:var(--green);">Option B</div>
+  <div class="option-name" style="color:var(--green);">The Growth Story</div>
+  <div class="option-philosophy">
+    The narrative of improvement is the hero. Your streak is contextualized within the bigger journey — not just "Day 14" but "Day 14 of your 4th attempt, and your streaks are getting longer." Foundation Level is prominent. Challenges are elevated as the engine of growth. Best for the philosophy you described.
+  </div>
+  <div class="option-features">
+    <span class="feat-tag primary">Foundation</span>
+    <span class="feat-tag primary">Trend + Timeline</span>
+    <span class="feat-tag primary">Challenges</span>
+    <span class="feat-tag primary">Check-in</span>
+    <span class="feat-tag secondary">Streak counter</span>
+    <span class="feat-tag secondary">Squad</span>
+    <span class="feat-tag removed">Leaderboard</span>
+    <span class="feat-tag removed">Quote banner</span>
+  </div>
+</div>
+
+<div class="mock" style="margin-top:20px;">
+  <!-- Foundation as the HERO -->
+  <div class="hero-card" style="background:linear-gradient(135deg, rgba(255,210,0,0.1), rgba(255,140,0,0.05));border-color:rgba(255,210,0,0.2);">
+    <div style="font-size:2.2rem;margin-bottom:4px;">⚔️</div>
+    <div style="font-family:'Fredoka One',cursive;font-size:1.3rem;color:var(--gold);">Foundation Level 5 — Forged</div>
+    <div style="font-size:0.7rem;color:#bbb;margin:6px 0 10px;">Your growth is permanent. Streaks reset. You don't.</div>
+    <div class="progress-track" style="max-width:280px;margin:0 auto 8px;"><div class="progress-fill" style="width:62%"></div></div>
+    <div style="font-size:0.6rem;color:#8877aa;">231 / 350 XP to Level 6</div>
+    <div class="hero-sub" style="margin-top:10px;">
+      <span>Total Days: <strong>67</strong></span>
+      <span>Attempts: <strong>4</strong></span>
+      <span>Avg: <strong>18d</strong></span>
+    </div>
+  </div>
+
+  <!-- Current streak + trend inline -->
+  <div style="display:flex;gap:10px;margin-bottom:12px;">
+    <div class="mock-card" style="flex:1;margin-bottom:0;text-align:center;">
+      <div style="font-size:0.55rem;color:#8877aa;text-transform:uppercase;letter-spacing:1px;font-weight:700;">Current Streak</div>
+      <div style="font-family:'Fredoka One',cursive;font-size:1.8rem;background:linear-gradient(180deg,#fff,var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1;">14</div>
+      <div style="font-size:0.5rem;color:rgba(255,255,255,0.5);font-weight:700;">DAYS · BEST: 27</div>
+      <div class="progress-track" style="margin-top:6px;"><div class="progress-fill" style="width:16%"></div></div>
+    </div>
+    <div class="mock-card" style="flex:1;margin-bottom:0;">
+      <div style="font-size:0.55rem;color:var(--green);text-transform:uppercase;letter-spacing:1px;font-weight:700;font-family:'Fredoka One',cursive;">Your Trend</div>
+      <div class="trend-bars" style="height:32px;margin:6px 0;">
+        <div class="trend-bar past" style="height:30%"></div>
+        <div class="trend-bar past" style="height:67%"></div>
+        <div class="trend-bar past" style="height:100%"></div>
+        <div class="trend-bar now" style="height:52%"></div>
+      </div>
+      <div style="font-size:0.55rem;color:#8877aa;">8d → 18d → 27d → <span style="color:var(--green);font-weight:700;">14d now</span></div>
+      <div class="trend-arrow" style="display:inline-block;margin-top:4px;">↗ Growing</div>
+    </div>
+  </div>
+
+  <!-- Check-in -->
+  <div class="checkin-mini">
+    <div class="checkin-q">How are you feeling today?</div>
+    <div class="checkin-moods">
+      <div class="mood-circle">😤</div>
+      <div class="mood-circle">😐</div>
+      <div class="mood-circle sel">😊</div>
+      <div class="mood-circle">🔥</div>
+      <div class="mood-circle">⚡</div>
+    </div>
+    <div class="checkin-btn">✅ Log Today</div>
+  </div>
+
+  <!-- Challenges front and center -->
+  <div class="mock-card">
+    <div class="mock-card-title">🔥 Today's Challenges</div>
+    <div class="challenge-row">
+      <div class="challenge-pill"><span class="cp-icon">🥶</span> Cold Shower</div>
+      <div class="challenge-pill done"><span class="cp-icon">🧠</span> Meditate 15min</div>
+    </div>
+    <div class="challenge-row">
+      <div class="challenge-pill"><span class="cp-icon">💬</span> Talk to Someone New</div>
+      <div class="challenge-pill"><span class="cp-icon">📚</span> Read 30min</div>
+    </div>
+    <div style="text-align:center;margin-top:8px;font-size:0.6rem;color:var(--green);font-weight:700;">12 / 50 completed · Each one grows your Foundation</div>
+  </div>
+
+  <!-- Squad compact -->
+  <div class="shaft-row">
+    <div class="shaft-mock active">
+      <div class="sm-name">Phil</div><div class="sm-days">14</div><div class="sm-label">days</div>
+    </div>
+    <div class="shaft-mock">
+      <div class="sm-name">Marcus</div><div class="sm-days">8</div><div class="sm-label">days</div>
+    </div>
+  </div>
+
+  <!-- Tabs: growth-focused -->
+  <div class="tabs">
+    <div class="tab-mock active">📈 Growth</div>
+    <div class="tab-mock">🏆 Badges</div>
+    <div class="tab-mock">🗓️ History</div>
+    <div class="tab-mock">💬 Chat</div>
+  </div>
+</div>
+
+<hr class="big-divider">
+
+<!-- ======================================================================== -->
+<!-- OPTION C: BALANCED / CLEAN -->
+<!-- ======================================================================== -->
+<div class="option-header">
+  <div class="option-tag" style="background:rgba(0,229,255,0.15);color:var(--cyan);">Option C</div>
+  <div class="option-name" style="color:var(--cyan);">Clean & Balanced</div>
+  <div class="option-philosophy">
+    All features exist but organized into clear layers: a quick-glance top section, an action section, and a deep-dive section. Nothing removed — just better hierarchy. Less scrolling, more meaning per pixel.
+  </div>
+  <div class="option-features">
+    <span class="feat-tag primary">Everything kept</span>
+    <span class="feat-tag primary">Layered hierarchy</span>
+    <span class="feat-tag primary">Collapsible sections</span>
+    <span class="feat-tag secondary">Less vertical stacking</span>
+  </div>
+</div>
+
+<div class="mock" style="margin-top:20px;">
+  <!-- Layer 1: Quick glance — foundation + streak + squad in one band -->
+  <div class="anno"><div class="anno-label">Layer 1: At a Glance</div></div>
+  <div class="foundation-mini" style="margin-bottom:8px;">
+    <div class="fm-icon">⚔️</div>
+    <div class="fm-info">
+      <div class="fm-level">Foundation Lv.5 — Forged <span style="color:#8877aa;font-size:0.6rem;">(231 XP)</span></div>
+      <div class="fm-bar"><div class="fm-bar-fill" style="width:62%"></div></div>
+    </div>
+  </div>
+
+  <div class="split">
+    <div class="split-left">
+      <div class="shaft-row" style="margin-bottom:0;">
+        <div class="shaft-mock active" style="padding:10px 8px;">
+          <div class="sm-name">Phil</div>
+          <div class="sm-days">14</div><div class="sm-label">days</div>
+          <div class="sm-bar"></div>
+          <div class="sm-pct">16%</div>
+          <div class="sm-best">Best: 27</div>
+        </div>
+        <div class="shaft-mock" style="padding:10px 8px;">
+          <div class="sm-name">Marcus</div>
+          <div class="sm-days">8</div><div class="sm-label">days</div>
+          <div class="sm-bar"></div>
+          <div class="sm-pct">9%</div>
+        </div>
+      </div>
+    </div>
+    <div class="split-right">
+      <div class="feed-mock" style="height:100%;">
+        <div class="feed-mock-title">📡 This Week</div>
+        <div class="feed-mock-item"><span class="fi-icon">🔥</span><div><div class="fi-text"><span class="fi-name">Phil</span> Cold shower</div><div class="fi-time">2h</div></div></div>
+        <div class="feed-mock-item"><span class="fi-icon">🌱</span><div><div class="fi-text"><span class="fi-name">Marcus</span> Started</div><div class="fi-time">1d</div></div></div>
+        <div class="feed-mock-item"><span class="fi-icon">⚡</span><div><div class="fi-text"><span class="fi-name">Phil</span> Week badge</div><div class="fi-time">3d</div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Layer 2: Action — check-in + suggested challenges -->
+  <div style="margin-top:14px;">
+    <div class="anno"><div class="anno-label">Layer 2: Take Action</div></div>
+  </div>
+
+  <div style="display:flex;gap:10px;margin-bottom:12px;margin-top:4px;">
+    <div class="checkin-mini" style="flex:1;margin-bottom:0;">
+      <div class="checkin-q" style="font-size:0.7rem;">How do you feel?</div>
+      <div class="checkin-moods">
+        <div class="mood-circle" style="width:28px;height:28px;font-size:0.85rem;">😤</div>
+        <div class="mood-circle" style="width:28px;height:28px;font-size:0.85rem;">😐</div>
+        <div class="mood-circle sel" style="width:28px;height:28px;font-size:0.85rem;">😊</div>
+        <div class="mood-circle" style="width:28px;height:28px;font-size:0.85rem;">🔥</div>
+        <div class="mood-circle" style="width:28px;height:28px;font-size:0.85rem;">⚡</div>
+      </div>
+      <div class="checkin-btn" style="font-size:0.55rem;padding:5px 14px;">Log Today</div>
+    </div>
+    <div class="mock-card" style="flex:1;margin-bottom:0;">
+      <div style="font-size:0.55rem;color:var(--cyan);font-weight:800;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px;">Try Today</div>
+      <div class="challenge-pill" style="margin-bottom:4px;"><span class="cp-icon">🥶</span> Cold Shower</div>
+      <div class="challenge-pill"><span class="cp-icon">🧠</span> Meditate 15min</div>
+    </div>
+  </div>
+
+  <!-- Trend summary compact -->
+  <div class="mock-card" style="padding:12px 14px;">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <div style="flex:1;">
+        <div style="font-size:0.55rem;color:var(--green);font-weight:800;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">📈 Your Trend</div>
+        <div class="trend-bars" style="height:28px;">
+          <div class="trend-bar past" style="height:30%"></div>
+          <div class="trend-bar past" style="height:67%"></div>
+          <div class="trend-bar past" style="height:100%"></div>
+          <div class="trend-bar now" style="height:52%"></div>
+        </div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:0.6rem;color:#8877aa;">8d → 18d → 27d</div>
+        <div class="trend-arrow" style="display:inline-block;margin-top:2px;">↗ Growing</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Layer 3: Deep dive — everything in tabs -->
+  <div style="margin-top:4px;">
+    <div class="anno"><div class="anno-label">Layer 3: Deep Dive</div></div>
+  </div>
+
+  <div class="stats-row" style="margin-top:4px;">
+    <div class="stat-box"><div class="val">90</div><div class="lbl">Goal</div></div>
+    <div class="stat-box"><div class="val">76</div><div class="lbl">Left</div></div>
+    <div class="stat-box"><div class="val">16%</div><div class="lbl">Done</div></div>
+    <div class="stat-box best"><div class="val">27</div><div class="lbl">Best</div></div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab-mock active">🏆 Badges</div>
+    <div class="tab-mock">🔥 Challenges</div>
+    <div class="tab-mock">📈 Growth</div>
+    <div class="tab-mock">💬 Chat</div>
+  </div>
+
+  <div class="collapsed-bar"><span class="cb-icon">🏆</span><span class="cb-text">Leaderboard</span><span class="cb-arrow">▶</span></div>
+  <div class="collapsed-bar"><span class="cb-icon">📊</span><span class="cb-text">Weekly Recap</span><span class="cb-arrow">▶</span></div>
+</div>
+
+</div>
+</body>
+</html>

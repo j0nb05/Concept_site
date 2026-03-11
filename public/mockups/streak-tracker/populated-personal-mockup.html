@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Personal View — Populated with Trend Data</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --bg1: #1a1040; --bg2: #2d1b69; --card: rgba(255,255,255,0.07);
+    --gold: #ffd200; --orange: #ff8c00; --pink: #ff6b9d;
+    --cyan: #00e5ff; --green: #69f0ae; --purple: #b388ff;
+  }
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: linear-gradient(160deg, var(--bg1), var(--bg2), #1a0a3e);
+    color: #e0e0e0; min-height: 100vh; padding: 20px 14px 60px;
+  }
+  .container { max-width: 520px; margin: 0 auto; }
+
+  /* Header */
+  .app-header { text-align: center; margin-bottom: 6px; }
+  .logo { font-size: 2.5rem; animation: bounce 2s ease infinite; }
+  @keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+  h1 {
+    font-family: 'Fredoka One', cursive; font-size: 1.6rem;
+    background: linear-gradient(90deg, var(--gold), var(--orange), var(--pink));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 2px;
+  }
+  .subtitle { font-size: 0.8rem; color: #9988cc; font-weight: 600; margin-bottom: 14px; }
+
+  /* Quote banner */
+  .quote-banner {
+    text-align: center; padding: 12px 16px; margin-bottom: 14px;
+    background: linear-gradient(135deg, rgba(179,136,255,0.08), rgba(0,229,255,0.05));
+    border: 1px solid rgba(179,136,255,0.12); border-radius: 14px;
+  }
+  .quote-text { font-size: 0.75rem; color: #bbaadd; font-style: italic; font-weight: 600; }
+  .quote-author { font-size: 0.6rem; color: #665599; margin-top: 4px; }
+
+  /* Toggle */
+  .view-toggle {
+    display: flex; background: rgba(255,255,255,0.06);
+    border-radius: 14px; padding: 4px; margin-bottom: 18px;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .view-btn {
+    flex: 1; padding: 10px 12px; border-radius: 11px; border: none;
+    font-family: 'Fredoka One', cursive; font-size: 0.8rem;
+    cursor: pointer; transition: all 0.3s; background: transparent;
+    color: #665599; display: flex; align-items: center;
+    justify-content: center; gap: 6px;
+  }
+  .view-btn.active {
+    background: linear-gradient(135deg, rgba(255,210,0,0.15), rgba(255,140,0,0.08));
+    color: var(--gold); box-shadow: 0 2px 12px rgba(255,210,0,0.1);
+  }
+
+  /* Foundation Hero */
+  .foundation-hero-card {
+    background: linear-gradient(135deg, rgba(255,210,0,0.08), rgba(255,140,0,0.03));
+    border: 1.5px solid rgba(255,210,0,0.15); border-radius: 20px;
+    padding: 20px 16px; text-align: center; margin-bottom: 14px;
+  }
+  .fh-icon { font-size: 2rem; margin-bottom: 4px; }
+  .fh-title { font-size: 0.6rem; color: #8877aa; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 2px; }
+  .fh-level { font-family: 'Fredoka One', cursive; font-size: 1.1rem; color: var(--gold); margin-bottom: 6px; }
+  .fh-bar { height: 8px; background: rgba(255,255,255,0.08); border-radius: 4px; overflow: hidden; margin: 6px 0; }
+  .fh-bar-fill { height: 100%; background: linear-gradient(90deg, var(--gold), var(--orange)); border-radius: 4px; }
+  .fh-xp { font-size: 0.55rem; color: #8877aa; }
+  .fh-msg { font-size: 0.7rem; color: #bbaadd; margin-top: 8px; font-weight: 600; }
+
+  /* Shaft + Streak card */
+  .shaft-streak-card {
+    background: var(--card); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 18px; padding: 14px 16px; margin-bottom: 14px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .shaft-glow svg { width: 180px; height: auto; }
+  @keyframes shaftGlowPulse {
+    0%, 100% { filter: drop-shadow(0 0 4px rgba(255,210,0,0)); }
+    50% { filter: drop-shadow(0 0 14px rgba(255,210,0,0.3)) drop-shadow(0 0 6px rgba(105,240,174,0.15)); }
+  }
+  .shaft-glow { animation: shaftGlowPulse 2.5s ease infinite; flex-shrink: 0; }
+  .ssc-info { flex: 1; }
+  .ssc-label { font-size: 0.45rem; color: rgba(255,255,255,0.5); font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 2px; }
+  .ssc-days {
+    font-family: 'Fredoka One', cursive; font-size: 2.2rem;
+    background: linear-gradient(180deg, #fff, var(--gold));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; line-height: 1;
+  }
+  .ssc-meta { font-size: 0.6rem; color: #8877aa; margin: 6px 0; }
+  .ssc-meta strong { color: var(--gold); }
+  .ssc-bar { height: 5px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden; }
+  .ssc-bar-fill { height: 100%; background: linear-gradient(90deg, var(--gold), var(--green)); border-radius: 3px; }
+  .ssc-motivation { font-size: 0.65rem; color: #bbaadd; font-weight: 600; margin-top: 6px; }
+
+  /* Trend Summary */
+  .trend-summary-card {
+    background: var(--card); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 18px; padding: 14px 16px; margin-bottom: 14px;
+  }
+  .trend-summary-title { font-family: 'Fredoka One', cursive; font-size: 0.8rem; color: var(--green); margin-bottom: 10px; }
+  .trend-mini-bars {
+    display: flex; align-items: flex-end; gap: 6px; height: 55px;
+    padding: 0 4px; margin-bottom: 8px;
+  }
+  .trend-mini-bar {
+    flex: 1; border-radius: 3px 3px 0 0; min-height: 4px;
+    position: relative;
+  }
+  .trend-mini-bar.past {
+    background: linear-gradient(180deg, var(--gold), var(--orange)); opacity: 0.7;
+  }
+  .trend-mini-bar.current {
+    background: linear-gradient(180deg, var(--green), var(--cyan));
+    box-shadow: 0 0 8px rgba(105,240,174,0.3);
+  }
+  .bar-label {
+    position: absolute; bottom: -16px; left: 50%; transform: translateX(-50%);
+    font-size: 0.5rem; font-weight: 700; white-space: nowrap;
+  }
+  .bar-label.past-label { color: #8877aa; }
+  .bar-label.current-label { color: var(--green); }
+  .trend-labels {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 18px; font-size: 0.6rem; color: #8877aa;
+  }
+  .trend-labels strong { color: var(--gold); }
+  .trend-positive { color: var(--green); font-weight: 700; background: rgba(105,240,174,0.1); padding: 2px 8px; border-radius: 6px; }
+
+  /* Checkin strip */
+  .checkin-strip {
+    background: linear-gradient(135deg, rgba(255,210,0,0.05), rgba(255,140,0,0.02));
+    border: 1px solid rgba(255,210,0,0.1); border-radius: 14px;
+    padding: 12px 14px; margin-bottom: 14px;
+  }
+  .cs-header { font-family: 'Fredoka One', cursive; font-size: 0.7rem; color: var(--gold); margin-bottom: 8px; }
+  .cs-moods { display: flex; gap: 8px; justify-content: center; }
+  .mood-sm {
+    width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,0.05);
+    border: 1.5px solid rgba(255,255,255,0.1); display: flex; align-items: center;
+    justify-content: center; font-size: 1rem; cursor: pointer;
+  }
+  .mood-sm.sel { border-color: var(--gold); background: rgba(255,210,0,0.1); }
+  .cs-streak-info { text-align: center; margin-top: 8px; font-size: 0.55rem; color: #8877aa; }
+  .cs-streak-info strong { color: var(--green); }
+
+  /* Detail card */
+  .detail-card {
+    background: var(--card); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 20px; padding: 18px; margin-bottom: 14px;
+  }
+  .detail-header { text-align: center; margin-bottom: 10px; }
+  .dh-name { font-family: 'Fredoka One', cursive; font-size: 1rem; color: var(--gold); }
+  .dh-level { font-size: 0.75rem; color: #8877aa; }
+  .stats-row { display: flex; gap: 6px; margin: 10px 0; }
+  .stat-box {
+    flex: 1; text-align: center; background: rgba(255,255,255,0.04);
+    border-radius: 12px; padding: 10px 6px;
+  }
+  .stat-box .val { font-family: 'Fredoka One', cursive; font-size: 1.1rem; color: #fff; }
+  .stat-box .lbl { font-size: 0.6rem; color: #7766aa; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
+  .stat-box:nth-child(1) .val { color: var(--cyan); }
+  .stat-box:nth-child(2) .val { color: var(--pink); }
+  .stat-box:nth-child(3) .val { color: var(--green); }
+  .stat-box:nth-child(4) .val { color: var(--orange); }
+  .progress-track { background: rgba(255,255,255,0.06); border-radius: 10px; height: 10px; margin: 12px 0; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--orange), var(--gold), var(--green)); border-radius: 10px; position: relative; }
+  .progress-fill::after {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+    animation: shimmer 2s infinite;
+  }
+  @keyframes shimmer { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+  .motivation-text { text-align: center; font-size: 0.8rem; color: #bbaadd; font-weight: 600; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 4px; margin-bottom: 14px; }
+  .tab {
+    flex: 1; text-align: center; padding: 9px 4px;
+    background: rgba(255,255,255,0.04); border: 1.5px solid transparent;
+    border-radius: 10px; font-weight: 800; font-size: 0.6rem; color: #554488;
+    text-transform: uppercase; letter-spacing: 0.3px; cursor: pointer;
+  }
+  .tab.active { border-color: var(--gold); color: var(--gold); }
+
+  /* Heatmap */
+  .hm-controls { display: flex; align-items: center; margin-bottom: 10px; }
+  .hm-month-nav { display: flex; align-items: center; gap: 8px; }
+  .hm-nav-btn {
+    width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.1);
+    background: rgba(255,255,255,0.04); color: #8877aa; font-size: 0.7rem;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .hm-month-label { font-family: 'Fredoka One', cursive; font-size: 0.75rem; color: #bbb; min-width: 100px; text-align: center; }
+  .hm-week-row { display: grid; grid-template-columns: 32px repeat(7, 1fr); gap: 3px; margin-bottom: 3px; }
+  .hm-day-headers { display: grid; grid-template-columns: 32px repeat(7, 1fr); gap: 3px; margin-bottom: 4px; }
+  .hm-day-header { text-align: center; font-size: 0.5rem; font-weight: 800; color: #665599; text-transform: uppercase; }
+  .hm-day-header.weekend { color: var(--orange); opacity: 0.7; }
+  .hm-week-label { font-size: 0.45rem; font-weight: 700; color: #554488; display: flex; align-items: center; justify-content: center; }
+  .hm-cell {
+    aspect-ratio: 1; border-radius: 5px; display: flex; align-items: center;
+    justify-content: center; font-size: 0.55rem; font-weight: 700;
+    color: rgba(255,255,255,0.7); border: 1.5px solid transparent; min-width: 28px;
+    position: relative;
+  }
+  .hm-cell.empty { background: transparent; border: none; }
+  .hm-cell.level0 { background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.06); color: rgba(255,255,255,0.3); }
+  .hm-cell.level1 { background: rgba(255,210,0,0.15); border-color: rgba(255,210,0,0.25); }
+  .hm-cell.level2 { background: rgba(255,210,0,0.3); border-color: rgba(255,210,0,0.45); color: #1a1040; }
+  .hm-cell.level3 { background: rgba(255,210,0,0.55); border-color: rgba(255,210,0,0.7); color: #1a1040; }
+  .hm-cell.level4 { background: var(--gold); border-color: #ffea00; color: #1a1040; }
+  .hm-cell.break { background: rgba(255,80,80,0.35); border-color: rgba(255,80,80,0.6); }
+  .hm-cell.break::after { content: '↻'; position: absolute; font-size: 0.7rem; color: rgba(255,255,255,0.8); }
+  .hm-cell.today { box-shadow: 0 0 10px rgba(255,210,0,0.5), inset 0 0 6px rgba(255,210,0,0.2); }
+  .hm-cell.future { background: transparent; border: 1.5px dashed rgba(255,255,255,0.08); color: rgba(255,255,255,0.15); }
+  .hm-cell.weekend-cell { opacity: 0.7; }
+  .hm-legend {
+    display: flex; align-items: center; justify-content: center;
+    gap: 6px; margin-top: 10px; font-size: 0.6rem; color: #8877aa; flex-wrap: wrap;
+  }
+  .hm-legend-item { display: flex; align-items: center; gap: 3px; }
+  .hm-legend-swatch { width: 12px; height: 12px; border-radius: 3px; }
+  .hm-stats-row {
+    display: flex; justify-content: center; gap: 16px; margin-top: 10px;
+    padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .hm-stat { text-align: center; }
+  .hm-stat-val { font-family: 'Fredoka One', cursive; font-size: 0.9rem; color: var(--gold); }
+  .hm-stat-lbl { font-size: 0.5rem; color: #8877aa; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* Lifetime stats */
+  .lifetime-stats {
+    display: flex; gap: 6px; margin-bottom: 14px; padding: 12px;
+    background: rgba(255,255,255,0.03); border-radius: 14px;
+  }
+  .ls-box { flex: 1; text-align: center; }
+  .ls-val { font-family: 'Fredoka One', cursive; font-size: 1rem; color: var(--gold); }
+  .ls-lbl { font-size: 0.5rem; color: #8877aa; text-transform: uppercase; }
+
+  /* Streak Timeline */
+  .streak-timeline { margin-bottom: 14px; }
+  .streak-timeline-title { font-family: 'Fredoka One', cursive; font-size: 0.75rem; color: var(--green); margin-bottom: 10px; }
+  .timeline-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .timeline-num { font-family: 'Fredoka One', cursive; font-size: 0.7rem; color: #665599; width: 20px; text-align: center; }
+  .timeline-bar-wrap { flex: 1; height: 22px; background: rgba(255,255,255,0.04); border-radius: 6px; overflow: hidden; }
+  .timeline-bar-fill {
+    height: 100%; border-radius: 6px; display: flex; align-items: center;
+    padding: 0 8px; font-size: 0.5rem; color: rgba(255,255,255,0.6);
+  }
+  .timeline-bar-fill.past { background: linear-gradient(90deg, var(--orange), var(--gold)); opacity: 0.7; }
+  .timeline-bar-fill.best { opacity: 1; box-shadow: 0 0 8px rgba(255,210,0,0.3); }
+  .timeline-bar-fill.current { background: linear-gradient(90deg, var(--green), var(--cyan)); box-shadow: 0 0 8px rgba(105,240,174,0.3); }
+  .timeline-days { font-family: 'Fredoka One', cursive; font-size: 0.7rem; color: #bbb; min-width: 55px; text-align: right; }
+  .timeline-best-label { font-size: 0.5rem; color: var(--gold); }
+  .timeline-current-label { font-size: 0.5rem; color: var(--green); }
+
+  /* Squad teaser */
+  .squad-teaser {
+    display: flex; gap: 8px; padding: 10px;
+    background: rgba(255,255,255,0.03); border-radius: 14px;
+    border: 1px solid rgba(255,255,255,0.05); margin-bottom: 14px;
+  }
+  .sq-teaser-card { flex: 1; text-align: center; padding: 8px 6px; background: rgba(255,255,255,0.03); border-radius: 10px; }
+  .stc-name { font-family: 'Fredoka One', cursive; font-size: 0.65rem; color: #999; }
+  .stc-days { font-family: 'Fredoka One', cursive; font-size: 1.1rem; color: #bbb; }
+  .stc-label { font-size: 0.45rem; color: #665599; }
+  .sq-teaser-more { display: flex; align-items: center; justify-content: center; font-size: 0.6rem; color: var(--cyan); font-weight: 700; cursor: pointer; padding: 0 8px; }
+
+  /* Tab content area */
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+  .card { background: rgba(255,255,255,0.02); border-radius: 12px; padding: 14px; }
+  .section-title { font-family: 'Fredoka One', cursive; font-size: 0.9rem; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="app-header">
+    <div class="logo">🍆</div>
+    <h1>Streak Tracker</h1>
+    <div class="subtitle">Keep it locked. Level up.</div>
+  </div>
+
+  <!-- Quote -->
+  <div class="quote-banner">
+    <div class="quote-text">"The only person you are destined to become is the person you decide to be."</div>
+    <div class="quote-author">— Ralph Waldo Emerson</div>
+  </div>
+
+  <!-- Toggle -->
+  <div class="view-toggle">
+    <button class="view-btn active">👤 My Journey</button>
+    <button class="view-btn">👥 Squad (1)</button>
+  </div>
+
+  <!-- ===== FOUNDATION HERO ===== -->
+  <div class="foundation-hero-card">
+    <div class="fh-icon">⚔️</div>
+    <div class="fh-title">Foundation Level</div>
+    <div class="fh-level">Lv. 5 — Forged</div>
+    <div class="fh-bar"><div class="fh-bar-fill" style="width:62%"></div></div>
+    <div class="fh-xp">231 / 350 XP to Lv. 6</div>
+    <div class="fh-msg">🛡️ 4 streaks · 12 challenges · 22 check-ins. Your foundation grows with every effort.</div>
+  </div>
+
+  <!-- ===== SHAFT + STREAK ===== -->
+  <div class="shaft-streak-card">
+    <div class="shaft-glow" id="shaftContainer"></div>
+    <div class="ssc-info">
+      <div class="ssc-label">Current Streak</div>
+      <div class="ssc-days">14</div>
+      <div class="ssc-meta">Day <strong>14</strong> of <strong>90</strong> · <strong>16%</strong> complete</div>
+      <div class="ssc-bar"><div class="ssc-bar-fill" style="width:16%"></div></div>
+      <div class="ssc-motivation">🔥 Keep pushing — you're building something unstoppable.</div>
+    </div>
+  </div>
+
+  <!-- ===== TREND SUMMARY (WITH DATA) ===== -->
+  <div class="trend-summary-card">
+    <div class="trend-summary-title">📈 Your Journey</div>
+    <div class="trend-mini-bars">
+      <div class="trend-mini-bar past" style="height:30%"><div class="bar-label past-label">8d</div></div>
+      <div class="trend-mini-bar past" style="height:67%"><div class="bar-label past-label">18d</div></div>
+      <div class="trend-mini-bar past" style="height:100%"><div class="bar-label past-label">27d</div></div>
+      <div class="trend-mini-bar past" style="height:19%"><div class="bar-label past-label">5d</div></div>
+      <div class="trend-mini-bar current" style="height:52%"><div class="bar-label current-label">14d</div></div>
+    </div>
+    <div class="trend-labels">
+      <div><strong>4</strong> past streaks · Avg: <strong>15d</strong> · Best: <strong>27d</strong></div>
+      <span class="trend-positive">↗ 8d → 27d</span>
+    </div>
+  </div>
+
+  <!-- ===== CHECK-IN ===== -->
+  <div class="checkin-strip">
+    <div class="cs-header">📋 How are you feeling today?</div>
+    <div class="cs-moods">
+      <div class="mood-sm">😤</div>
+      <div class="mood-sm">😐</div>
+      <div class="mood-sm sel">😊</div>
+      <div class="mood-sm">🔥</div>
+      <div class="mood-sm">⚡</div>
+    </div>
+    <div class="cs-streak-info">🔥 <strong>12-day check-in streak!</strong> Keep it up.</div>
+  </div>
+
+  <!-- ===== DETAIL CARD ===== -->
+  <div class="detail-card">
+    <div class="detail-header">
+      <div class="dh-name">Phil's Progress</div>
+      <div class="dh-level">⚔️ Forged</div>
+    </div>
+    <div class="stats-row">
+      <div class="stat-box"><div class="val">90</div><div class="lbl">Goal</div></div>
+      <div class="stat-box"><div class="val">76</div><div class="lbl">Left</div></div>
+      <div class="stat-box"><div class="val">16%</div><div class="lbl">Done</div></div>
+      <div class="stat-box"><div class="val">27</div><div class="lbl">Best</div></div>
+    </div>
+    <div class="progress-track"><div class="progress-fill" style="width:16%"></div></div>
+    <div class="motivation-text">💪 Every day you hold, your energy compounds. Keep building.</div>
+  </div>
+
+  <!-- ===== TABS ===== -->
+  <div class="tabs">
+    <div class="tab" onclick="showTab('badges')">🏆 Badges</div>
+    <div class="tab" onclick="showTab('challenges')">🔥 Challenges</div>
+    <div class="tab" onclick="showTab('log')">📜 Log</div>
+    <div class="tab active" onclick="showTab('heatmap')">🗓️ Heat Map</div>
+  </div>
+
+  <!-- LOG TAB (with Lifetime Stats + Streak Timeline) -->
+  <div class="tab-content" id="tab-log">
+    <div class="card">
+      <div class="section-title">📖 Journey Log</div>
+
+      <!-- Lifetime Stats -->
+      <div class="lifetime-stats">
+        <div class="ls-box"><div class="ls-val">72</div><div class="ls-lbl">Total Days</div></div>
+        <div class="ls-box"><div class="ls-val">5</div><div class="ls-lbl">Attempts</div></div>
+        <div class="ls-box"><div class="ls-val">14d</div><div class="ls-lbl">Avg Streak</div></div>
+        <div class="ls-box"><div class="ls-val">27d</div><div class="ls-lbl">Best</div></div>
+      </div>
+
+      <!-- Streak Timeline -->
+      <div class="streak-timeline">
+        <div class="streak-timeline-title">📈 Streak Timeline</div>
+        <div class="timeline-row">
+          <div class="timeline-num">1</div>
+          <div class="timeline-bar-wrap"><div class="timeline-bar-fill past" style="width:30%"><span>Nov 25 – Dec 3</span></div></div>
+          <div class="timeline-days">8d</div>
+        </div>
+        <div class="timeline-row">
+          <div class="timeline-num">2</div>
+          <div class="timeline-bar-wrap"><div class="timeline-bar-fill past" style="width:67%"><span>Dec 12 – Dec 30</span></div></div>
+          <div class="timeline-days">18d</div>
+        </div>
+        <div class="timeline-row">
+          <div class="timeline-num">3</div>
+          <div class="timeline-bar-wrap"><div class="timeline-bar-fill past best" style="width:100%"><span>Jan 5 – Feb 1</span></div></div>
+          <div class="timeline-days">27d <span class="timeline-best-label">★ Best</span></div>
+        </div>
+        <div class="timeline-row">
+          <div class="timeline-num">4</div>
+          <div class="timeline-bar-wrap"><div class="timeline-bar-fill past" style="width:19%"><span>Feb 3 – Feb 8</span></div></div>
+          <div class="timeline-days">5d</div>
+        </div>
+        <div class="timeline-row">
+          <div class="timeline-num" style="color:var(--green);">▸</div>
+          <div class="timeline-bar-wrap"><div class="timeline-bar-fill current" style="width:52%"><span>Now</span></div></div>
+          <div class="timeline-days">14d <span class="timeline-current-label">Active</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HEATMAP TAB (with real Feb 2026 data) -->
+  <div class="tab-content active" id="tab-heatmap">
+    <div class="card">
+      <div class="section-title">🗓️ Streak Heat Map</div>
+      <div id="heatmapArea"></div>
+    </div>
+  </div>
+
+  <!-- Squad Teaser -->
+  <div class="squad-teaser">
+    <div class="sq-teaser-card">
+      <div class="stc-name">Marcus</div>
+      <div class="stc-days">8</div>
+      <div class="stc-label">days</div>
+    </div>
+    <div class="sq-teaser-more">See Squad →</div>
+  </div>
+</div>
+
+<script>
+// Shaft SVG
+function makeShaftSVG(fillPct) {
+  const fillWidth = (fillPct / 100) * 420;
+  return `<svg viewBox="0 0 420 180" style="width:180px;height:auto;">
+    <defs>
+      <linearGradient id="skinG" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#f0c8a0"/><stop offset="100%" stop-color="#d49870"/>
+      </linearGradient>
+      <linearGradient id="fillG" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#ff6b00"/><stop offset="50%" stop-color="#ffd200"/><stop offset="100%" stop-color="#69f0ae"/>
+      </linearGradient>
+      <clipPath id="sClip"><path d="M 55,35 C 48,35 45,40 45,48 L 45,92 C 45,100 48,105 55,105 L 320,105 C 340,105 360,112 375,118 C 395,126 415,110 415,70 C 415,30 395,14 375,22 C 360,28 340,35 320,35 Z"/></clipPath>
+      <clipPath id="bClip"><circle cx="72" cy="140" r="30"/></clipPath>
+    </defs>
+    <path d="M 55,35 C 48,35 45,40 45,48 L 45,92 C 45,100 48,105 55,105 L 320,105 C 340,105 360,112 375,118 C 395,126 415,110 415,70 C 415,30 395,14 375,22 C 360,28 340,35 320,35 Z" fill="url(#skinG)" opacity="0.6"/>
+    <circle cx="72" cy="140" r="30" fill="url(#skinG)" opacity="0.6"/>
+    <path d="M 55,105 Q 58,115 60,125" stroke="rgba(220,170,130,0.15)" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <g clip-path="url(#sClip)"><rect x="0" y="0" width="${fillWidth}" height="200" fill="url(#fillG)" opacity="0.8"><animate attributeName="opacity" values="0.65;1;0.65" dur="2.5s" repeatCount="indefinite"/></rect></g>
+    <g clip-path="url(#bClip)"><rect x="0" y="0" width="${Math.min(fillWidth, 110)}" height="200" fill="url(#fillG)" opacity="0.8"><animate attributeName="opacity" values="0.65;1;0.65" dur="2.5s" repeatCount="indefinite"/></rect></g>
+    <path d="M 55,35 C 48,35 45,40 45,48 L 45,92 C 45,100 48,105 55,105 L 320,105 C 340,105 360,112 375,118 C 395,126 415,110 415,70 C 415,30 395,14 375,22 C 360,28 340,35 320,35 Z" fill="none" stroke="rgba(255,200,150,0.22)" stroke-width="2"/>
+    <circle cx="72" cy="140" r="30" fill="none" stroke="rgba(255,200,150,0.2)" stroke-width="2"/>
+    <path d="M 100,50 Q 160,40 220,55 Q 280,66 320,52" stroke="rgba(160,100,70,0.22)" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M 110,92 Q 170,102 240,88 Q 295,78 320,95" stroke="rgba(160,100,70,0.18)" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M 150,70 Q 210,62 270,74 Q 300,78 315,70" stroke="rgba(160,100,70,0.14)" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+    <path d="M 328,32 Q 325,70 328,108" stroke="rgba(160,100,70,0.3)" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <path d="M 412,62 Q 418,70 412,78" stroke="rgba(150,80,55,0.4)" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  </svg>`;
+}
+
+document.getElementById('shaftContainer').innerHTML = makeShaftSVG(22);
+
+// Tab switching
+function showTab(name) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// Build heatmap for Feb 2026 with sample data
+function buildHeatmap() {
+  const container = document.getElementById('heatmapArea');
+
+  // Sample activity data for Feb 2026 (Phil: current streak started Feb 9)
+  // Break on Feb 8, streak days Feb 9-22 are active
+  const activityData = {
+    '2026-02-01': 3, '2026-02-02': 2, '2026-02-03': 1, '2026-02-04': 2,
+    '2026-02-05': 3, '2026-02-06': 1, '2026-02-07': 2,
+    '2026-02-09': 2, '2026-02-10': 3, '2026-02-11': 4,
+    '2026-02-12': 2, '2026-02-13': 3, '2026-02-14': 5,
+    '2026-02-15': 2, '2026-02-16': 1, '2026-02-17': 3,
+    '2026-02-18': 4, '2026-02-19': 2, '2026-02-20': 3,
+    '2026-02-21': 2, '2026-02-22': 1
+  };
+  const breakDates = new Set(['2026-02-08']);
+  const todayStr = '2026-02-22';
+
+  const dayNames = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const daysInMonth = 28;
+  const year = 2026, month = 1; // 0-indexed
+
+  // Build cells
+  const cells = [];
+  let totalActive = 0, totalBreaks = 0;
+  for (let day = 1; day <= daysInMonth; day++) {
+    const d = new Date(year, month, day);
+    const dateStr = `2026-02-${String(day).padStart(2,'0')}`;
+    const count = activityData[dateStr] || 0;
+    const isBreak = breakDates.has(dateStr);
+    const isToday = dateStr === todayStr;
+    const isFuture = day > 22;
+    const dow = d.getDay();
+    const isWeekend = dow === 0 || dow === 6;
+    const mondayIdx = dow === 0 ? 6 : dow - 1;
+    let level = 0;
+    if (count > 0) { level = Math.min(Math.floor(count / 2) + 1, 4); totalActive++; }
+    if (isBreak) totalBreaks++;
+    cells.push({ day, dateStr, count, level, isToday, isFuture, isBreak, isWeekend, mondayIdx });
+  }
+
+  // Group into weeks
+  const weeks = [];
+  let currentWeek = new Array(7).fill(null);
+  let weekNum = 1;
+  cells.forEach(cell => {
+    currentWeek[cell.mondayIdx] = cell;
+    if (cell.mondayIdx === 6 || cell.day === daysInMonth) {
+      weeks.push({ weekNum, cells: [...currentWeek] });
+      currentWeek = new Array(7).fill(null);
+      weekNum++;
+    }
+  });
+
+  let headerHtml = '<div class="hm-week-label"></div>';
+  dayNames.forEach((name, i) => {
+    const isWE = i >= 5;
+    headerHtml += `<div class="hm-day-header ${isWE ? 'weekend' : ''}">${name}</div>`;
+  });
+
+  let weeksHtml = weeks.map(week => {
+    let rowHtml = `<div class="hm-week-label">W${week.weekNum}</div>`;
+    week.cells.forEach(cell => {
+      if (!cell) { rowHtml += '<div class="hm-cell empty"></div>'; return; }
+      const cls = ['hm-cell',
+        cell.isBreak ? 'break' : 'level' + cell.level,
+        cell.isToday ? 'today' : '',
+        cell.isFuture ? 'future' : '',
+        cell.isWeekend ? 'weekend-cell' : ''
+      ].filter(Boolean).join(' ');
+      const title = cell.isBreak ? `${cell.dateStr}: Break day` : `${cell.dateStr}: ${cell.count} entries`;
+      rowHtml += `<div class="${cls}" title="${title}">${cell.isFuture ? '' : cell.day}</div>`;
+    });
+    return `<div class="hm-week-row">${rowHtml}</div>`;
+  }).join('');
+
+  container.innerHTML = `
+    <div class="hm-controls">
+      <div class="hm-month-nav">
+        <div class="hm-nav-btn">◀</div>
+        <div class="hm-month-label">February 2026</div>
+        <div class="hm-nav-btn" style="opacity:0.3;">▶</div>
+      </div>
+    </div>
+    <div class="hm-day-headers">${headerHtml}</div>
+    ${weeksHtml}
+    <div class="hm-legend">
+      <div class="hm-legend-item"><div class="hm-legend-swatch" style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);"></div> None</div>
+      <div class="hm-legend-item"><div class="hm-legend-swatch" style="background:rgba(255,210,0,0.15);"></div> Low</div>
+      <div class="hm-legend-item"><div class="hm-legend-swatch" style="background:rgba(255,210,0,0.4);"></div> Med</div>
+      <div class="hm-legend-item"><div class="hm-legend-swatch" style="background:var(--gold);"></div> High</div>
+      <div class="hm-legend-item"><div class="hm-legend-swatch" style="background:rgba(255,80,80,0.35);border:1px solid rgba(255,80,80,0.6);"></div> Break</div>
+    </div>
+    <div class="hm-stats-row">
+      <div class="hm-stat"><div class="hm-stat-val">${totalActive}</div><div class="hm-stat-lbl">Active Days</div></div>
+      <div class="hm-stat"><div class="hm-stat-val">${totalBreaks}</div><div class="hm-stat-lbl">Breaks</div></div>
+      <div class="hm-stat"><div class="hm-stat-val">14</div><div class="hm-stat-lbl">Current Run</div></div>
+    </div>
+  `;
+}
+
+buildHeatmap();
+</script>
+
+</body>
+</html>
